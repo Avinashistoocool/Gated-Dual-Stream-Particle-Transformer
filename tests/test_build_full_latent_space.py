@@ -93,6 +93,7 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertIn("id/1000000", page)
             self.assertNotIn("__DENSITY__", page)
             self.assertIn("training-cache index", page)
+            self.assertIn("click a jet for its training-cache index", page)
             self.assertIn('"predictions_file":"predictions.u8"', page)
             self.assertIn('"density_files":["density_00.f32"', page)
             self.assertNotIn("private/path", page)

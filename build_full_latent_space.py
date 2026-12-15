@@ -122,7 +122,7 @@ document.getElementById("description").textContent=
   `All ${numberFormat.format(N)} ${m.split==="train"?"simulated training (in-sample)":"held-out test"} jets · `+
   `${numberFormat.format(classSize)}/class · PCA ${(m.retained*100).toFixed(1)}% of 128D variance`;
 if(m.split==="train")document.getElementById("caption").textContent=
-  "Drag to rotate · +/−, scroll or pinch to zoom · click a jet. Training data is in-sample; pixels overlap and PCA distorts distances.";
+  "Drag to rotate · +/−, scroll or pinch to zoom · click a jet for its training-cache index. In-sample data; pixels overlap and PCA distorts distances.";
 const center=[0,0,0];
 const extent=Math.max(...m.xyz_bounds.flat().map(Math.abs))*1.03;
 const shaderVertex=`#version 300 es
