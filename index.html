@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.0">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
     
     
       
@@ -443,6 +443,60 @@
   
   
     <li class="md-nav__item">
+      <a href="latent-space/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10M training-jet latent space
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="part-particle-stages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Official ParT particle stages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="GDS-ParT_Technical_Report.pdf" class="md-nav__link">
         
   
@@ -596,7 +650,9 @@
 <a href="https://zenodo.org/records/6619768">JetClass</a> benchmark. It explores another way of feeding
 pairwise particle physics into attention.</p>
 <p><a class="md-button md-button--primary" href="GDS-ParT_Technical_Report.pdf">Technical report (PDF)</a>
+<a class="md-button" href="https://zenodo.org/records/24377809">Published report on Zenodo</a>
 <a class="md-button" href="gds_vs_part.html">Interactive explainer</a>
+<a class="md-button" href="latent-space/">10M training-jet latent space</a>
 <a class="md-button" href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer">Source on GitHub</a></p>
 <h2 id="the-idea">The idea<a class="headerlink" href="#the-idea" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://arxiv.org/abs/2202.03772">Particle Transformer (ParT)</a> adds a learned function of the
@@ -654,9 +710,10 @@ next to the gates and pools with two class-attention blocks.</p>
 </tbody>
 </table>
 <p>The ParT comparison is useful context but not controlled. The published model saw about five times
-more jets with a different optimiser and was evaluated on the full 20M test set. Small-budget
-ablations show that the additive bias matters most. The difference between the gated and bias-only
-models is within single-seed noise. The <a href="GDS-ParT_Technical_Report.pdf">technical report</a> covers this
+more jets with a different optimiser and was evaluated on the full 20M test set. At a small
+training budget, shared gates plus bias exceeded bias only by 0.002346 validation accuracy;
+whether this difference is reproducible is unknown with one seed. The gates-only variant
+performed substantially worse at this budget. The <a href="GDS-ParT_Technical_Report.pdf">technical report</a> covers this
 in detail, together with the per-class rejections and the limitations. Full tables are in
 <a href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/results/v2_shared_10M_10ep/RESULTS.md"><code>results/v2_shared_10M_10ep/RESULTS.md</code></a>.</p>
 <h2 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h2>
@@ -670,11 +727,19 @@ in detail, together with the per-class rejections and the limitations. Full tabl
 <tbody>
 <tr>
 <td><a href="GDS-ParT_Technical_Report.pdf"><strong>Technical report (PDF)</strong></a></td>
-<td>Architecture with diagram, every equation as the code computes it, input features, gate gradients, training recipe, metrics, results, ablations, limitations and outlook. The LaTeX source is <a href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/GDS-ParT_Technical_Report.tex"><code>docs/GDS-ParT_Technical_Report.tex</code></a>.</td>
+<td>Architecture, input features, attention and gate equations, gate-path gradients, training recipe, metrics, results, ablations and limitations. The LaTeX source is <a href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/GDS-ParT_Technical_Report.tex"><code>docs/GDS-ParT_Technical_Report.tex</code></a>.</td>
 </tr>
 <tr>
 <td><a href="gds_vs_part.html"><strong>GDS vs ParT, interactive</strong></a></td>
 <td>Builds both architectures from tensors upward, with a live toy model comparing attention maps and an answered list of questions.</td>
+</tr>
+<tr>
+<td><a href="latent-space/"><strong>10M training-jet latent space</strong></a></td>
+<td>Full-window interactive 3D PCA of all ten million simulated JetClass <strong>training jets</strong>, one CLS vector per jet, with documented provenance and rendering limits.</td>
+</tr>
+<tr>
+<td><a href="part-particle-stages/"><strong>Reference ParT particle stages</strong></a></td>
+<td>Separate published figure comparing matched input and pre-CLS particle embeddings from the official ParT model on held-out simulated jets.</td>
 </tr>
 <tr>
 <td><a href="guide/"><strong>Setup and training guide</strong></a></td>
@@ -694,6 +759,9 @@ python<span class="w"> </span>train_gds_part.py<span class="w"> </span>--synthet
 <h2 id="citing">Citing<a class="headerlink" href="#citing" title="Permanent link">&para;</a></h2>
 <p>If you use GDS-ParT, cite it with GitHub's <strong>Cite this repository</strong> button, which reads
 <a href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/CITATION.cff"><code>CITATION.cff</code></a>.
+This cites the software. To cite the technical report, use Avinash Chandra Gupta,
+<em>GDS-ParT: Gated Dual-Stream Particle Transformer</em>, version 1.0.0 (2026),
+DOI: <a href="https://doi.org/10.5281/zenodo.24377809">10.5281/zenodo.24377809</a>.
 Please also cite the ParT paper and the JetClass dataset:
 H. Qu, C. Li and S. Qian, <em>Particle Transformer for Jet Tagging</em>, ICML 2022,
 <a href="https://arxiv.org/abs/2202.03772">arXiv:2202.03772</a>.</p>
@@ -796,7 +864,7 @@ H. Qu, C. Li and S. Qian, <em>Particle Transformer for Jet Tagging</em>, ICML 20
       <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="assets/javascripts/bundle.c21346df.min.js"></script>
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
         <script src="javascripts/mathjax.js"></script>
       
