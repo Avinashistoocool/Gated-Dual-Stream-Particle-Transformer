@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import tempfile
 import unittest
@@ -49,7 +50,7 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertIn('id="zoom-in"', page)
             self.assertIn('id="zoom-out"', page)
             self.assertIn("All 1,000,000 test jets", page)
-            self.assertIn("enabled for drawing", page)
+            self.assertIn("STILL / individual jets; pixels overlap", page)
             self.assertIn("data:font/woff2;base64,", page)
             self.assertIn("SIL OPEN FONT LICENSE", page)
             self.assertNotIn("https://", page)
@@ -93,7 +94,7 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertIn("id/1000000", page)
             self.assertNotIn("__DENSITY__", page)
             self.assertIn("training-cache index", page)
-            self.assertIn("click a jet for its training-cache index", page)
+            self.assertIn("click for original training-cache index", page)
             self.assertIn('"predictions_file":"predictions.u8"', page)
             self.assertIn('"density_files":["density_00.f32"', page)
             self.assertNotIn("private/path", page)
@@ -116,6 +117,63 @@ class FullLatentSpaceTests(unittest.TestCase):
             np.testing.assert_array_equal(coords[234_567], (2.5, 1, -3))
             del coords
             self.assertEqual(np.fromfile(path / "predictions.u8", dtype=np.uint8)[1_234_567], 4)
+
+    def test_selected_training_page_keeps_original_indices_and_full_fit_label(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root)
+            coords = np.memmap(path / "points_xyz.f32", dtype=np.float32,
+                               mode="w+", shape=(5_000_000, 3))
+            coords[1_234_567] = (1, 2, 3)
+            coords.flush()
+            del coords
+            np.zeros(5_000_000, dtype=np.uint8).tofile(path / "predictions.u8")
+            indices = np.memmap(path / "source_indices.u32", dtype=np.uint32,
+                                mode="w+", shape=(5_000_000,))
+            for cls in range(10):
+                indices[cls * 500_000:(cls + 1) * 500_000] = (
+                    cls * 1_000_000 + np.arange(500_000, dtype=np.uint32) * 2)
+            indices.flush()
+            del indices
+            digest = hashlib.sha256((path / "source_indices.u32").read_bytes()).hexdigest()
+            (path / "full_provenance.json").write_text(json.dumps({
+                "split": "train", "n_jets": 5_000_000,
+                "source_n_jets": 10_000_000, "pca_fit_n_jets": 10_000_000,
+                "selection": {"seed": 20261215, "source_indices_sha256": digest},
+                "counts_per_class": [500_000] * 10, "classes": [str(i) for i in range(10)],
+                "distance128": np.eye(10).tolist(), "distance3": np.eye(10).tolist(),
+                "explained_variance_ratio": [.2, .15, .1],
+                "retained": .45, "xyz_bounds": [[-3] * 3, [4] * 3],
+                "checkpoint_epoch_zero_based": 9, "weights": "model_state",
+                "representation": "CLS", "projection": "10M-fit PCA",
+                "mean": [0] * 128, "components": [[0] * 128] * 3,
+                "within_class_rms_128d": [0] * 10, "note": "in-sample",
+                "fingerprint": {"checkpoint_sha256": "abc"},
+                "root_preprocessing_verification": [{
+                    "class": "0", "selected_cache_index": 0, "root_entry": 0,
+                    "particles": 2, "features_and_vectors_equal": True
+                }]}))
+            output = path / "train_space.html"
+            build(path, output)
+            page = output.read_text()
+            self.assertIn("Selected 5,000,000 training jets", page)
+            self.assertIn('"source_indices_file":"source_indices.u32"', page)
+            self.assertIn('"pca_fit_n_jets":10000000', page)
+            self.assertIn("sourceIndices[id]:id", page)
+            self.assertIn("numberFormat.format(original)", page)
+            public = json.loads((path / "provenance.json").read_text())
+            self.assertEqual(public["source_n_jets"], 10_000_000)
+            self.assertEqual(public["selection"]["source_indices_sha256"], digest)
+            self.assertEqual(len(list(path.glob("points_??.f32"))), 10)
+            self.assertEqual((path / "points_01.f32").stat().st_size, 500_000 * 3 * 4)
+            density = np.fromfile(path / "density_01.f32", dtype=np.float32).reshape(-1, 4)
+            self.assertEqual(int(density[:, 3].sum()), 500_000)
+            indices = np.memmap(path / "source_indices.u32", dtype=np.uint32,
+                                mode="r+", shape=(5_000_000,))
+            indices[1] = indices[0]
+            indices.flush()
+            del indices
+            with self.assertRaises(ValueError):
+                build(path, output)
 
 
 if __name__ == "__main__":

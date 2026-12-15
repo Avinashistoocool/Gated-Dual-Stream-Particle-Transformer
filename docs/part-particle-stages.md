@@ -1,6 +1,6 @@
 # ParT particle embeddings: before and after the particle blocks
 
-This is a **separate companion** to the [GDS-ParT ten-million-jet training
+This is a **separate companion** to the [GDS-ParT five-million-jet training
 space](latent-space/index.md). Here one point is **one valid constituent particle**,
 not one jet. The model is the reference [Particle Transformer
 (ParT)](https://github.com/jet-universe/particle_transformer), not GDS-ParT.

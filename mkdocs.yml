@@ -33,7 +33,7 @@ nav:
   - Home: index.md
   - Setup and training guide: guide.md
   - GDS vs ParT (interactive): gds_vs_part.html
-  - 10M training-jet latent space: latent-space/index.md
+  - 5M training-jet latent space: latent-space/index.md
   - Official ParT particle stages: part-particle-stages.md
   - Technical report (PDF): GDS-ParT_Technical_Report.pdf
   - All projects: https://avinashistoocool.github.io/projects/
