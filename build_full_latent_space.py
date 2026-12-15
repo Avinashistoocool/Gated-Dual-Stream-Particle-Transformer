@@ -592,10 +592,12 @@ def build(input_dir, output):
         bins = np.clip(((points - bounds[0]) / (bounds[1] - bounds[0]) * grid).astype(np.int32),
                        0, grid - 1)
         keys = bins[:, 0] + grid * (bins[:, 1] + grid * bins[:, 2])
-        _, inverse, counts = np.unique(keys, return_inverse=True, return_counts=True)
+        permutation = np.random.default_rng(20261215 + cls).permutation(class_size)
+        _, representatives, counts = np.unique(
+            keys[permutation], return_index=True, return_counts=True
+        )
         cells = np.empty((len(counts), 4), dtype=np.float32)
-        for axis in range(3):
-            cells[:, axis] = np.bincount(inverse, weights=points[:, axis]) / counts
+        cells[:, :3] = points[permutation[representatives]]
         cells[:, 3] = counts
         if int(counts.sum()) != class_size:
             raise ValueError(f"Incomplete density for class {cls}")
@@ -636,6 +638,10 @@ def build(input_dir, output):
             public_provenance["selection"] = metadata["selection"]
         public_provenance["motion_density_grid"] = grid
         public_provenance["motion_density_cells_per_class"] = density_counts
+        public_provenance["motion_density_representative"] = (
+            "One seeded, uniformly selected real jet coordinate per occupied class/voxel cell; "
+            "the cell count includes every selected jet."
+        )
         public_provenance["root_preprocessing_verification"] = [
             {key: row[key] for key in (
                 "class", "selected_cache_index", "root_entry",

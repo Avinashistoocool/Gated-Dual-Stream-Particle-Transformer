@@ -38,9 +38,13 @@ records. The **MOVING / STILL** line makes the rendering mode explicit.
 While moving, the viewer represents every **selected** jet in class-specific
 spatial cells; it does not draw individual positions. The 64 × 64 × 64 grid
 over the selected PCA coordinate bounds has **76,000 occupied cells** across
-the ten classes, each storing its jets' mean position and count. We draw
-small, flat, opaque cells rather than stacking large translucent glowing
-splats. When motion stops, the viewer redraws **all 5,000,000 individual
+the ten classes. Each cell stores the number of jets it represents and the
+actual position of one uniformly chosen, seeded member jet. This avoids
+putting every dense cell at a regular grid midpoint, which created
+misleading straight stripes in the earlier motion view. It is still an
+aggregation, not a reconstruction of individual positions. We draw small,
+flat, opaque markers rather than stacking large translucent glowing splats.
+When motion stops, the viewer redraws **all 5,000,000 individual
 enabled point records**. At rest,
 many points still occupy the same screen pixels, hide behind closer points,
 or fall outside the camera, so “rendered” does **not** mean every point is

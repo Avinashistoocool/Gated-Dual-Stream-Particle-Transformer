@@ -124,6 +124,7 @@ class FullLatentSpaceTests(unittest.TestCase):
             coords = np.memmap(path / "points_xyz.f32", dtype=np.float32,
                                mode="w+", shape=(5_000_000, 3))
             coords[1_234_567] = (1, 2, 3)
+            coords[500_001] = (.01, .01, .01)
             coords.flush()
             del coords
             np.zeros(5_000_000, dtype=np.uint8).tofile(path / "predictions.u8")
@@ -167,6 +168,13 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertEqual((path / "points_01.f32").stat().st_size, 500_000 * 3 * 4)
             density = np.fromfile(path / "density_01.f32", dtype=np.float32).reshape(-1, 4)
             self.assertEqual(int(density[:, 3].sum()), 500_000)
+            for position in density[:, :3]:
+                self.assertIn(tuple(position), {
+                    (np.float32(0),) * 3, (np.float32(.01),) * 3,
+                    (np.float32(1), np.float32(2), np.float32(3))
+                })
+            self.assertIn("uniformly selected real jet coordinate",
+                          public["motion_density_representative"])
             indices = np.memmap(path / "source_indices.u32", dtype=np.uint32,
                                 mode="r+", shape=(5_000_000,))
             indices[1] = indices[0]

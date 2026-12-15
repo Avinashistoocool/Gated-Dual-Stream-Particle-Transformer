@@ -849,6 +849,7 @@
     7228,
     7332
   ],
+  "motion_density_representative": "One seeded, uniformly selected real jet coordinate per occupied class/voxel cell; the cell count includes every selected jet.",
   "root_preprocessing_verification": [
     {
       "class": "QCD",
