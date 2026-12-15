@@ -7,6 +7,7 @@ pairwise particle physics into attention.
 [Technical report (PDF)](GDS-ParT_Technical_Report.pdf){ .md-button .md-button--primary }
 [Published report on Zenodo](https://zenodo.org/records/24377809){ .md-button }
 [Interactive explainer](gds_vs_part.html){ .md-button }
+[10M training-jet latent space](latent-space/index.md){ .md-button }
 [Source on GitHub](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer){ .md-button }
 
 ## The idea
@@ -56,6 +57,8 @@ in detail, together with the per-class rejections and the limitations. Full tabl
 |---|---|
 | [**Technical report (PDF)**](GDS-ParT_Technical_Report.pdf) | Architecture, input features, attention and gate equations, gate-path gradients, training recipe, metrics, results, ablations and limitations. The LaTeX source is [`docs/GDS-ParT_Technical_Report.tex`](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/GDS-ParT_Technical_Report.tex). |
 | [**GDS vs ParT, interactive**](gds_vs_part.html) | Builds both architectures from tensors upward, with a live toy model comparing attention maps and an answered list of questions. |
+| [**10M training-jet latent space**](latent-space/index.md) | Full-window interactive 3D PCA of all ten million simulated JetClass **training jets**, one CLS vector per jet, with documented provenance and rendering limits. |
+| [**Reference ParT particle stages**](part-particle-stages.md) | Separate published figure comparing matched input and pre-CLS particle embeddings from the official ParT model on held-out simulated jets. |
 | [**Setup and training guide**](guide.md) | Environment, JetClass data, pipeline validation, training on a workstation or HPC cluster, ablations and reports. |
 
 ## Quick start
