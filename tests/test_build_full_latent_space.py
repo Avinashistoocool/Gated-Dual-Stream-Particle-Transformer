@@ -40,17 +40,19 @@ class FullLatentSpaceTests(unittest.TestCase):
             encoded_prediction = encoded_prediction.split("</script>", 1)[0]
             self.assertEqual(base64.b64decode(encoded_prediction)[123456], 3)
             self.assertIn("getContext(\"webgl2\"", page)
-            self.assertIn("gl.drawArrays(gl.POINTS,preview?densityOffsets[cls]", page)
-            self.assertNotIn("__DENSITY__", page)
-            density = page.split('<script id="density" type="application/octet-stream">', 1)[1]
-            density = density.split("</script>", 1)[0]
-            cells = np.frombuffer(base64.b64decode(density), dtype=np.float32).reshape(-1, 4)
-            self.assertEqual(int(cells[:, 3].sum()), 1_000_000)
+            self.assertIn("gl.drawArrays(gl.POINTS,preview?motionOffsets[cls]", page)
+            self.assertNotIn("__MOTION__", page)
+            motion = page.split('<script id="motion" type="application/octet-stream">', 1)[1]
+            motion = motion.split("</script>", 1)[0]
+            points = np.frombuffer(base64.b64decode(motion), dtype=np.float32).reshape(-1, 3)
+            self.assertEqual(len(points), 100_000)
             self.assertIn("test-cache index", page)
             self.assertIn('id="zoom-in"', page)
             self.assertIn('id="zoom-out"', page)
             self.assertIn("All 1,000,000 test jets", page)
             self.assertIn("STILL / individual jets; pixels overlap", page)
+            self.assertIn("if(!u_preview&&u_selected>=0&&int(v_id)==u_selected)", page)
+            self.assertIn("(!u_preview&&rawId==u_selected)?12.", page)
             self.assertIn("data:font/woff2;base64,", page)
             self.assertIn("SIL OPEN FONT LICENSE", page)
             self.assertNotIn("https://", page)
@@ -92,24 +94,23 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertLess(output.stat().st_size, 500_000)
             self.assertIn("10,000,000 training jets", page)
             self.assertIn("id/1000000", page)
-            self.assertNotIn("__DENSITY__", page)
+            self.assertNotIn("__MOTION__", page)
             self.assertIn("training-cache index", page)
             self.assertIn("click for original training-cache index", page)
             self.assertIn('"predictions_file":"predictions.u8"', page)
-            self.assertIn('"density_files":["density_00.f32"', page)
+            self.assertIn('"motion_files":["motion_00.f32"', page)
             self.assertNotIn("private/path", page)
             public = json.loads((path / "provenance.json").read_text())
             self.assertEqual(public["checkpoint_sha256"], "abc")
-            self.assertEqual(public["motion_density_grid"], 64)
-            self.assertEqual(public["motion_density_cells_per_class"][0], 1)
+            self.assertEqual(public["motion_points_per_class"][0], 100_000)
             self.assertEqual(public["root_preprocessing_verification"][0]["particles"], 2)
             self.assertNotIn("private/path", json.dumps(public))
             self.assertIn("`${m.split} jet", page)
             self.assertEqual(len(list(path.glob("points_??.f32"))), 10)
-            self.assertEqual(len(list(path.glob("density_??.f32"))), 10)
-            for name in path.glob("density_??.f32"):
-                density = np.fromfile(name, dtype=np.float32).reshape(-1, 4)
-                self.assertEqual(int(density[:, 3].sum()), 1_000_000)
+            self.assertEqual(len(list(path.glob("motion_??.f32"))), 10)
+            for name in path.glob("motion_??.f32"):
+                points = np.fromfile(name, dtype=np.float32).reshape(-1, 3)
+                self.assertEqual(len(points), 100_000)
             for name in path.glob("points_??.f32"):
                 self.assertEqual(name.stat().st_size, 1_000_000 * 3 * 4)
             coords = np.memmap(path / "points_01.f32", dtype=np.float32, mode="r",
@@ -166,15 +167,15 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertEqual(public["selection"]["source_indices_sha256"], digest)
             self.assertEqual(len(list(path.glob("points_??.f32"))), 10)
             self.assertEqual((path / "points_01.f32").stat().st_size, 500_000 * 3 * 4)
-            density = np.fromfile(path / "density_01.f32", dtype=np.float32).reshape(-1, 4)
-            self.assertEqual(int(density[:, 3].sum()), 500_000)
-            for position in density[:, :3]:
+            motion = np.fromfile(path / "motion_01.f32", dtype=np.float32).reshape(-1, 3)
+            self.assertEqual(len(motion), 50_000)
+            for position in motion:
                 self.assertIn(tuple(position), {
                     (np.float32(0),) * 3, (np.float32(.01),) * 3,
                     (np.float32(1), np.float32(2), np.float32(3))
                 })
-            self.assertIn("uniformly selected real jet coordinate",
-                          public["motion_density_representative"])
+            self.assertIn("without-replacement sample", public["motion_selection"])
+            self.assertNotIn("motion_density_grid", public)
             indices = np.memmap(path / "source_indices.u32", dtype=np.uint32,
                                 mode="r+", shape=(5_000_000,))
             indices[1] = indices[0]

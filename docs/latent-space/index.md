@@ -35,15 +35,14 @@ A center-to-center distance is not class overlap or model accuracy.
 
 The status distinguishes **GPU-loaded** records from **enabled for drawing**
 records. The **MOVING / STILL** line makes the rendering mode explicit.
-While moving, the viewer represents every **selected** jet in class-specific
-spatial cells; it does not draw individual positions. The 64 × 64 × 64 grid
-over the selected PCA coordinate bounds has **76,000 occupied cells** across
-the ten classes. Each cell stores the number of jets it represents and the
-actual position of one uniformly chosen, seeded member jet. This avoids
-putting every dense cell at a regular grid midpoint, which created
-misleading straight stripes in the earlier motion view. It is still an
-aggregation, not a reconstruction of individual positions. We draw small,
-flat, opaque markers rather than stacking large translucent glowing splats.
+While moving, the viewer draws **500,000 actual jet positions**, a fixed
+without-replacement random sample of **50,000 per class** from the displayed
+5M, seeded by `20261215 + class index`. This is a point-level
+**10% motion preview**, not a voxel summary or a claim that every jet is
+drawn during motion. The sample is independent of camera angle and class
+filter, so rotation does not change which jets are sampled. Motion and still
+use the same small, flat point markers, alpha blending, depth test and
+class palette; neither count-weighted splats nor a regular grid are drawn.
 When motion stops, the viewer redraws **all 5,000,000 individual
 enabled point records**. At rest,
 many points still occupy the same screen pixels, hide behind closer points,
@@ -53,17 +52,17 @@ Dense clouds and 3D perspective can make classes look closer or farther than
 they are in 128D.
 
 The experience requires WebGL2 and an HTTP(S) server. It fetches ten
-6,000,000-byte float32 coordinate chunks, ten density-cell chunks totaling
-**1.216 MB**, a 5,000,000-byte prediction file, and a 20,000,000-byte
-original-index mapping: approximately **86.216 MB** of binary data plus
-a small HTML file. The GPU holds 60 MB of positions and 1.216 MB of density
-cells, besides browser and framebuffer overhead.
+6,000,000-byte float32 coordinate chunks, ten motion-preview point chunks
+totaling **6 MB**, a 5,000,000-byte prediction file, and a 20,000,000-byte
+original-index mapping: approximately **91 MB** of binary data plus
+a small HTML file. The GPU holds 60 MB of positions and 6 MB of preview
+positions, besides browser and framebuffer overhead.
 A device without sufficient GPU memory,
 network bandwidth, or WebGL2 may not display it; errors are shown in the
 viewer rather than silently replacing points with a sample. Click picking
 tests all enabled point records and may lag on slower GPUs. The point chunks
-are for delivery, **not a sample**; density cells aggregate all jet positions
-only while the camera moves. The reduction from 10M to 5M is a requested
+are for delivery, **not a sample**; only the 10%-of-5M motion preview is
+sampled. The reduction from 10M to 5M is a requested
 view selection to reduce clutter and transfer size, **not** a new model
 evaluation or a claim that the other five million jets are absent from
 the underlying dataset.
