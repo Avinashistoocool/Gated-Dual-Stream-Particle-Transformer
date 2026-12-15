@@ -829,6 +829,19 @@
   "checkpoint_sha256": "8c07de29eb3e83831000b0edb67614bccb05243c11aaa310b224c3a08a038a6d",
   "source_cache": "train_train_10M_all_128",
   "source_root": "train_10M",
+  "motion_density_grid": 64,
+  "motion_density_cells_per_class": [
+    10293,
+    8209,
+    10209,
+    6540,
+    7283,
+    14619,
+    10058,
+    8512,
+    8893,
+    10225
+  ],
   "root_preprocessing_verification": [
     {
       "class": "QCD",
