@@ -80,13 +80,14 @@ border:1px solid #abb8aa;pointer-events:none;font:11px/1.5 "IBM Plex Mono",monos
     aria-label="Zoom in" title="Zoom in (+)">+</button>
   <button class="small" id="orbit" aria-pressed="false" type="button">Orbit</button>
   <button class="small" id="reset" type="button">Reset</button></div>
-<div class="caption" id="caption">Drag to rotate · +/−, scroll or pinch to zoom · click a point for its test index.
+<div class="caption" id="caption">Drag to rotate · +/−, scroll or pinch to zoom · click a point for its training-cache index.
   Points can overlap on screen; PCA loses information.</div>
 <div id="hit"></div>
-<script id="metadata" type="application/json">{"split":"train","n_jets":10000000,"counts_per_class":[1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000],"classes":["QCD","Hbb","Hcc","Hgg","H4q","Hqql","Zqq","Wqq","Tbqq","Tbl"],"retained":0.512392209621808,"explained_variance_ratio":[0.2347450145881204,0.14870754272053444,0.1289396523131532],"xyz_bounds":[[-3.118016750418119,-1.7015120225085925,-1.8871665425324786],[4.210900612301598,2.830965595948814,1.9176280206424945]],"distance128":[[0.0,3.046252012646678,2.8723545116523583,2.47744295800018,2.74006571052393,3.8450699836122038,2.2830468636222925,2.40439388592558,2.904488871227098,4.043130466977578],[3.046252012646678,0.0,2.954001023546316,2.8956451870077276,3.0986384415768677,4.222526051693687,2.8698493495744466,3.3179422629596336,3.3645934939531177,4.378967718913948],[2.8723545116523583,2.954001023546316,0.0,2.674918461218714,2.7960504380929443,3.8666956384463287,2.7439823593368997,3.091288674723894,3.120037113176559,4.223467650877861],[2.47744295800018,2.8956451870077276,2.674918461218714,0.0,2.272082897827055,4.004957549229561,2.709255366257708,2.9740686663844436,3.1889862004644005,4.2968741665665275],[2.74006571052393,3.0986384415768677,2.7960504380929443,2.272082897827055,0.0,3.831404459620066,2.7377571696439733,2.8906691244211595,3.175480598454281,4.333337459480828],[3.8450699836122038,4.222526051693687,3.8666956384463287,4.004957549229561,3.831404459620066,0.0,3.9301173898499995,4.028371456159924,3.894749971672964,5.456325300267504],[2.2830468636222925,2.8698493495744466,2.7439823593368997,2.709255366257708,2.7377571696439733,3.9301173898499995,0.0,1.5739441830647367,2.98556584150273,4.144537463997489],[2.40439388592558,3.3179422629596336,3.091288674723894,2.9740686663844436,2.8906691244211595,4.028371456159924,1.5739441830647367,0.0,3.199208713417754,4.358884566213691],[2.904488871227098,3.3645934939531177,3.120037113176559,3.1889862004644005,3.175480598454281,3.894749971672964,2.98556584150273,3.199208713417754,0.0,4.605708782269904],[4.043130466977578,4.378967718913948,4.223467650877861,4.2968741665665275,4.333337459480828,5.456325300267504,4.144537463997489,4.358884566213691,4.605708782269904,0.0]],"distance3":[[0.0,1.691959425148847,1.4412934052067872,1.5455856109339126,1.1701991765026143,3.4010303973171396,0.6634783330615174,1.1289669193294078,0.8340200253948131,3.6467427727421566],[1.691959425148847,0.0,0.594308324385504,0.29824220641573906,0.6801980285279935,3.8315837336951044,2.156582858709207,2.678874980164715,1.5449496507947713,3.935545601677982],[1.4412934052067872,0.594308324385504,0.0,0.6598385508844358,0.4819355572226515,3.2801461405871084,2.018577603087954,2.5216288528106663,1.1053201054911812,3.757612063430676],[1.5455856109339126,0.29824220641573906,0.6598385508844358,0.0,0.5184696996914722,3.779884432432293,1.9611284576075463,2.473723243305129,1.4037987640855105,4.102357702323159],[1.1701991765026143,0.6801980285279935,0.4819355572226515,0.5184696996914722,0.0,3.3295939734094615,1.6628090983422534,2.159591291727243,0.8881127110508445,4.0079274775987],[3.4010303973171396,3.8315837336951044,3.2801461405871084,3.779884432432293,3.3295939734094615,0.0,3.805036609112876,3.933618737196016,2.6970299413496335,5.4236145892155125],[0.6634783330615174,2.156582858709207,2.018577603087954,1.9611284576075463,1.6628090983422534,3.805036609112876,0.0,0.5296150020623109,1.3564692773105897,4.013892373759218],[1.1289669193294078,2.678874980164715,2.5216288528106663,2.473723243305129,2.159591291727243,3.933618737196016,0.5296150020623109,0.0,1.7365696168901203,4.281248884097759],[0.8340200253948131,1.5449496507947713,1.1053201054911812,1.4037987640855105,0.8881127110508445,2.6970299413496335,1.3564692773105897,1.7365696168901203,0.0,4.000850534125384],[3.6467427727421566,3.935545601677982,3.757612063430676,4.102357702323159,4.0079274775987,5.4236145892155125,4.013892373759218,4.281248884097759,4.000850534125384,0.0]],"chunks":["points_00.f32","points_01.f32","points_02.f32","points_03.f32","points_04.f32","points_05.f32","points_06.f32","points_07.f32","points_08.f32","points_09.f32"],"predictions_file":"predictions.u8"}</script>
+<script id="metadata" type="application/json">{"split":"train","n_jets":10000000,"counts_per_class":[1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000,1000000],"classes":["QCD","Hbb","Hcc","Hgg","H4q","Hqql","Zqq","Wqq","Tbqq","Tbl"],"retained":0.512392209621808,"explained_variance_ratio":[0.2347450145881204,0.14870754272053444,0.1289396523131532],"xyz_bounds":[[-3.118016750418119,-1.7015120225085925,-1.8871665425324786],[4.210900612301598,2.830965595948814,1.9176280206424945]],"distance128":[[0.0,3.046252012646678,2.8723545116523583,2.47744295800018,2.74006571052393,3.8450699836122038,2.2830468636222925,2.40439388592558,2.904488871227098,4.043130466977578],[3.046252012646678,0.0,2.954001023546316,2.8956451870077276,3.0986384415768677,4.222526051693687,2.8698493495744466,3.3179422629596336,3.3645934939531177,4.378967718913948],[2.8723545116523583,2.954001023546316,0.0,2.674918461218714,2.7960504380929443,3.8666956384463287,2.7439823593368997,3.091288674723894,3.120037113176559,4.223467650877861],[2.47744295800018,2.8956451870077276,2.674918461218714,0.0,2.272082897827055,4.004957549229561,2.709255366257708,2.9740686663844436,3.1889862004644005,4.2968741665665275],[2.74006571052393,3.0986384415768677,2.7960504380929443,2.272082897827055,0.0,3.831404459620066,2.7377571696439733,2.8906691244211595,3.175480598454281,4.333337459480828],[3.8450699836122038,4.222526051693687,3.8666956384463287,4.004957549229561,3.831404459620066,0.0,3.9301173898499995,4.028371456159924,3.894749971672964,5.456325300267504],[2.2830468636222925,2.8698493495744466,2.7439823593368997,2.709255366257708,2.7377571696439733,3.9301173898499995,0.0,1.5739441830647367,2.98556584150273,4.144537463997489],[2.40439388592558,3.3179422629596336,3.091288674723894,2.9740686663844436,2.8906691244211595,4.028371456159924,1.5739441830647367,0.0,3.199208713417754,4.358884566213691],[2.904488871227098,3.3645934939531177,3.120037113176559,3.1889862004644005,3.175480598454281,3.894749971672964,2.98556584150273,3.199208713417754,0.0,4.605708782269904],[4.043130466977578,4.378967718913948,4.223467650877861,4.2968741665665275,4.333337459480828,5.456325300267504,4.144537463997489,4.358884566213691,4.605708782269904,0.0]],"distance3":[[0.0,1.691959425148847,1.4412934052067872,1.5455856109339126,1.1701991765026143,3.4010303973171396,0.6634783330615174,1.1289669193294078,0.8340200253948131,3.6467427727421566],[1.691959425148847,0.0,0.594308324385504,0.29824220641573906,0.6801980285279935,3.8315837336951044,2.156582858709207,2.678874980164715,1.5449496507947713,3.935545601677982],[1.4412934052067872,0.594308324385504,0.0,0.6598385508844358,0.4819355572226515,3.2801461405871084,2.018577603087954,2.5216288528106663,1.1053201054911812,3.757612063430676],[1.5455856109339126,0.29824220641573906,0.6598385508844358,0.0,0.5184696996914722,3.779884432432293,1.9611284576075463,2.473723243305129,1.4037987640855105,4.102357702323159],[1.1701991765026143,0.6801980285279935,0.4819355572226515,0.5184696996914722,0.0,3.3295939734094615,1.6628090983422534,2.159591291727243,0.8881127110508445,4.0079274775987],[3.4010303973171396,3.8315837336951044,3.2801461405871084,3.779884432432293,3.3295939734094615,0.0,3.805036609112876,3.933618737196016,2.6970299413496335,5.4236145892155125],[0.6634783330615174,2.156582858709207,2.018577603087954,1.9611284576075463,1.6628090983422534,3.805036609112876,0.0,0.5296150020623109,1.3564692773105897,4.013892373759218],[1.1289669193294078,2.678874980164715,2.5216288528106663,2.473723243305129,2.159591291727243,3.933618737196016,0.5296150020623109,0.0,1.7365696168901203,4.281248884097759],[0.8340200253948131,1.5449496507947713,1.1053201054911812,1.4037987640855105,0.8881127110508445,2.6970299413496335,1.3564692773105897,1.7365696168901203,0.0,4.000850534125384],[3.6467427727421566,3.935545601677982,3.757612063430676,4.102357702323159,4.0079274775987,5.4236145892155125,4.013892373759218,4.281248884097759,4.000850534125384,0.0]],"density_counts":[10293,8209,10209,6540,7283,14619,10058,8512,8893,10225],"density_grid":64,"chunks":["points_00.f32","points_01.f32","points_02.f32","points_03.f32","points_04.f32","points_05.f32","points_06.f32","points_07.f32","points_08.f32","points_09.f32"],"density_files":["density_00.f32","density_01.f32","density_02.f32","density_03.f32","density_04.f32","density_05.f32","density_06.f32","density_07.f32","density_08.f32","density_09.f32"],"predictions_file":"predictions.u8"}</script>
 <script id="font-license" type="application/json">"Copyright \u00a9 2017 IBM Corp. with Reserved Font Name \"Plex\"\n\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\n\nThis license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL\n\n\n-----------------------------------------------------------\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe goals of the Open Font License (OFL) are to stimulate worldwide\ndevelopment of collaborative font projects, to support the font creation\nefforts of academic and linguistic communities, and to provide a free and\nopen framework in which fonts may be shared and improved in partnership\nwith others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and\nredistributed freely as long as they are not sold by themselves. The\nfonts, including any derivative works, can be bundled, embedded,\nredistributed and/or sold with any software provided that any reserved\nnames are not used by derivative works. The fonts and derivatives,\nhowever, cannot be released under any other type of license. The\nrequirement for fonts to remain under this license does not apply\nto any document created using the fonts or their derivatives.\n\nDEFINITIONS\n\"Font Software\" refers to the set of files released by the Copyright\nHolder(s) under this license and clearly marked as such. This may\ninclude source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the\ncopyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as\ndistributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting,\nor substituting -- in part or in whole -- any of the components of the\nOriginal Version, by changing formats or by porting the Font Software to a\nnew environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical\nwriter or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS\nPermission is hereby granted, free of charge, to any person obtaining\na copy of the Font Software, to use, study, copy, merge, embed, modify,\nredistribute, and sell modified and unmodified copies of the Font\nSoftware, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components,\nin Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled,\nredistributed and/or sold with any software, provided that each copy\ncontains the above copyright notice and this license. These can be\nincluded either as stand-alone text files, human-readable headers or\nin the appropriate machine-readable metadata fields within text or\nbinary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font\nName(s) unless explicit written permission is granted by the corresponding\nCopyright Holder. This restriction only applies to the primary font name as\npresented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\nSoftware shall not be used to promote, endorse or advertise any\nModified Version, except to acknowledge the contribution(s) of the\nCopyright Holder(s) and the Author(s) or with their explicit written\npermission.\n\n5) The Font Software, modified or unmodified, in part or in whole,\nmust be distributed entirely under this license, and must not be\ndistributed under any other license. The requirement for fonts to\nremain under this license does not apply to any document created\nusing the Font Software.\n\nTERMINATION\nThis license becomes null and void if any of the above conditions are\nnot met.\n\nDISCLAIMER\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"</script>
 <script id="coords" type="application/octet-stream"></script>
 <script id="predictions" type="application/octet-stream"></script>
+<script id="density" type="application/octet-stream"></script>
 <script>
 "use strict";
 const m=JSON.parse(document.getElementById("metadata").textContent);
@@ -113,14 +114,16 @@ const extent=Math.max(...m.xyz_bounds.flat().map(Math.abs))*1.03;
 const shaderVertex=`#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 a_position;
+layout(location=1) in float a_density;
 uniform vec3 u_center; uniform float u_extent,u_yaw,u_pitch,u_zoom,u_aspect;
-uniform int u_mask,u_selected; uniform bool u_pick,u_preview;
+uniform int u_mask,u_selected,u_class; uniform bool u_pick,u_preview;
 flat out uint v_id; flat out int v_cls; out float v_depth;
+out float v_density;
 void main(){
   int id=gl_VertexID;
-  int cls=u_preview?id/10000:id/1000000;
-  int rawId=u_preview?cls*1000000+(id-cls*10000)*100:id;
-  v_id=uint(rawId);v_cls=cls;
+  int cls=u_preview?u_class:id/1000000;
+  int rawId=u_preview?-1:id;
+  v_id=uint(rawId);v_cls=cls;v_density=a_density;
   if((u_mask & (1<<cls))==0){gl_Position=vec4(3.,3.,1.,1.);gl_PointSize=0.;return;}
   vec3 p=(a_position-u_center)/u_extent;
   float cy=cos(u_yaw),sy=sin(u_yaw),cp=cos(u_pitch),sp=sin(u_pitch);
@@ -128,13 +131,14 @@ void main(){
   float vert=p.z*cp-yy*sp,depth=p.z*sp+yy*cp;
   float scale=u_zoom*1.7/(3.8-depth);
   gl_Position=vec4(xx*scale/u_aspect,vert*scale,-depth/4.,1.);
-  gl_PointSize=u_pick?9.:(rawId==u_selected?12.:max(2.0,3.8*scale));
+  gl_PointSize=u_pick?9.:(u_preview?clamp(3.8*scale*pow(max(a_density,1.),.18),3.,18.):
+    rawId==u_selected?12.:max(2.0,3.8*scale));
   v_depth=depth;
 }`;
 const shaderFragment=`#version 300 es
 precision highp float;precision highp int;
-flat in uint v_id;flat in int v_cls;in float v_depth;
-uniform bool u_pick;uniform int u_selected;
+flat in uint v_id;flat in int v_cls;in float v_depth,v_density;
+uniform bool u_pick,u_preview;uniform int u_selected;
 out vec4 outColor;
 void main(){
   vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.)discard;
@@ -152,7 +156,8 @@ void main(){
   if(int(v_id)==u_selected){
     outColor=vec4(mix(vec3(.96,.93,.84),palette[v_cls],.45),1.);return;
   }
-  outColor=vec4(palette[v_cls]*brightness,.84);
+  outColor=vec4(palette[v_cls]*brightness,u_preview?
+    clamp(.35+.1*log2(1.+v_density),.4,.95):.84);
 }`;
 function compile(type,source){
   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -165,16 +170,18 @@ gl.attachShader(program,compile(gl.VERTEX_SHADER,shaderVertex));
 gl.attachShader(program,compile(gl.FRAGMENT_SHADER,shaderFragment));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
-const u=Object.fromEntries(["center","extent","yaw","pitch","zoom","aspect","mask","selected","pick","preview"]
+const u=Object.fromEntries(["center","extent","yaw","pitch","zoom","aspect","mask","selected","pick","preview","class"]
   .map(k=>[k,gl.getUniformLocation(program,"u_"+k)]));
 const buffer=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);
 gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,N*3*4,gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
-const previewStride=N>1_000_000?100:10, previewSize=classSize/previewStride;
+const densityOffsets=[0];
+for(const count of m.density_counts)densityOffsets.push(densityOffsets.at(-1)+count);
 const previewVao=gl.createVertexArray(), previewBuffer=gl.createBuffer();
 gl.bindVertexArray(previewVao);gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);
-gl.bufferData(gl.ARRAY_BUFFER,N/previewStride*3*4,gl.STATIC_DRAW);
-gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+gl.bufferData(gl.ARRAY_BUFFER,densityOffsets.at(-1)*16,gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,16,12);
 gl.disable(gl.DITHER);
 const target=gl.createFramebuffer(),colorTarget=gl.createTexture(),depthTarget=gl.createRenderbuffer();
 let loaded=0, selection=-1, prediction=null, needDraw=true, pointer=null, pinchDistance=0;
@@ -191,27 +198,28 @@ function updateStatus(preview=false){
   if(loadError){status.textContent="Load error: "+loadError;return;}
   const drawn=visible.reduce((count,on,i)=>count+(on?
     Math.max(0,Math.min(classSize,loaded-i*classSize)):0),0);
+  const cells=visible.reduce((count,on,i)=>count+(on&&loaded>=(i+1)*classSize?
+    m.density_counts[i]:0),0);
   status.textContent=`${numberFormat.format(loaded)} / ${numberFormat.format(N)} GPU-loaded · `+
     `${numberFormat.format(drawn)} enabled for drawing`+
-    (preview?` · ${numberFormat.format(drawn/previewStride)} motion preview (1 in ${previewStride}); full when still`:" · points overlap");
+    (preview?` · all ${numberFormat.format(drawn)} represented by ${numberFormat.format(cells)} density cells while moving; individual points when still`:" · individual points; pixels overlap");
 }
 function drawPoints(preview=false){
-  const perClass=preview?previewSize:classSize;
   for(let cls=0;cls<10;cls++){
     if(!visible[cls])continue;
     const count=Math.max(0,Math.min(classSize,loaded-cls*classSize));
-    if(count)gl.drawArrays(gl.POINTS,cls*perClass,preview?count/previewStride:count);
+    if(count&&(!preview||count===classSize)){
+      if(preview)gl.uniform1i(u.class,cls);
+      gl.drawArrays(gl.POINTS,preview?densityOffsets[cls]:cls*classSize,
+        preview?m.density_counts[cls]:count);
+    }
   }
 }
-function uploadPreview(bytes,start){
-  const source=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
-  const count=bytes.byteLength/12;
-  if(count%previewStride)throw new Error("Point chunk cannot form exact motion preview");
-  const thin=new Float32Array(count/previewStride*3);
-  for(let i=0;i<count/previewStride;i++)
-    thin.set(source.subarray(i*3*previewStride,i*3*previewStride+3),i*3);
+function uploadDensity(bytes,cls){
+  if(bytes.byteLength!==m.density_counts[cls]*16)
+    throw new Error(`Incomplete density cells for class ${cls}`);
   gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);
-  gl.bufferSubData(gl.ARRAY_BUFFER,start/previewStride*12,thin);
+  gl.bufferSubData(gl.ARRAY_BUFFER,densityOffsets[cls]*16,bytes);
 }
 function resize(){
   const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
@@ -456,7 +464,10 @@ async function decode(){
       if(bytes.byteLength!==classSize*12)throw new Error(`Incomplete ${name}`);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER,cls*classSize*12,bytes);
-      uploadPreview(bytes,cls*classSize);
+      const densityResponse=await fetch(m.density_files[cls]);
+      if(!densityResponse.ok)
+        throw new Error(`Failed to load ${m.density_files[cls]}: HTTP ${densityResponse.status}`);
+      uploadDensity(new Uint8Array(await densityResponse.arrayBuffer()),cls);
       if(gl.getError()!==gl.NO_ERROR)throw new Error(`GPU upload failed at class ${cls}`);
       loaded+=classSize;
       updateStatus();needDraw=true;
@@ -466,12 +477,16 @@ async function decode(){
     if(!response.ok)throw new Error(`Failed to load predictions: HTTP ${response.status}`);
     prediction=new Uint8Array(await response.arrayBuffer());
   }else{
+    const densityBytes=atob(document.getElementById("density").textContent.trim());
+    const cells=Uint8Array.from(densityBytes,c=>c.charCodeAt(0));
+    if(cells.byteLength!==densityOffsets.at(-1)*16)
+      throw new Error("Incomplete density cells");
+    gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,cells);
     const encoded=document.getElementById("coords").textContent.trim();
     for(let offset=0;offset<encoded.length;offset+=1_600_000){
       const raw=atob(encoded.slice(offset,offset+1_600_000));
       const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,loaded*3*4,bytes);
-      uploadPreview(bytes,loaded);
       if(gl.getError()!==gl.NO_ERROR)throw new Error("GPU upload failed");
       loaded+=bytes.length/(3*4);
       updateStatus();needDraw=true;
@@ -486,6 +501,7 @@ async function decode(){
   updateStatus(lastDrawPreview);
   document.getElementById("coords").remove();
   document.getElementById("predictions").remove();
+  document.getElementById("density").remove();
 }
 decode().catch(error=>{loadError=error.message;updateStatus();console.error(error);});
 window.spaceDebug={camera,visible,get loaded(){return loaded;},get selection(){return selection;},

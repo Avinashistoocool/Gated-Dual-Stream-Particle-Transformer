@@ -39,8 +39,13 @@ class FullLatentSpaceTests(unittest.TestCase):
             encoded_prediction = encoded_prediction.split("</script>", 1)[0]
             self.assertEqual(base64.b64decode(encoded_prediction)[123456], 3)
             self.assertIn("getContext(\"webgl2\"", page)
-            self.assertIn("gl.drawArrays(gl.POINTS,cls*perClass", page)
-            self.assertNotIn("__PREVIEW_CLASS_SIZE__", page)
+            self.assertIn("gl.drawArrays(gl.POINTS,preview?densityOffsets[cls]", page)
+            self.assertNotIn("__DENSITY__", page)
+            density = page.split('<script id="density" type="application/octet-stream">', 1)[1]
+            density = density.split("</script>", 1)[0]
+            cells = np.frombuffer(base64.b64decode(density), dtype=np.float32).reshape(-1, 4)
+            self.assertEqual(int(cells[:, 3].sum()), 1_000_000)
+            self.assertIn("test-cache index", page)
             self.assertIn('id="zoom-in"', page)
             self.assertIn('id="zoom-out"', page)
             self.assertIn("All 1,000,000 test jets", page)
@@ -86,16 +91,23 @@ class FullLatentSpaceTests(unittest.TestCase):
             self.assertLess(output.stat().st_size, 500_000)
             self.assertIn("10,000,000 training jets", page)
             self.assertIn("id/1000000", page)
-            self.assertIn("id/10000", page)
-            self.assertNotIn("__PREVIEW_CLASS_SIZE__", page)
+            self.assertNotIn("__DENSITY__", page)
+            self.assertIn("training-cache index", page)
             self.assertIn('"predictions_file":"predictions.u8"', page)
+            self.assertIn('"density_files":["density_00.f32"', page)
             self.assertNotIn("private/path", page)
             public = json.loads((path / "provenance.json").read_text())
             self.assertEqual(public["checkpoint_sha256"], "abc")
+            self.assertEqual(public["motion_density_grid"], 64)
+            self.assertEqual(public["motion_density_cells_per_class"][0], 1)
             self.assertEqual(public["root_preprocessing_verification"][0]["particles"], 2)
             self.assertNotIn("private/path", json.dumps(public))
             self.assertIn("`${m.split} jet", page)
             self.assertEqual(len(list(path.glob("points_??.f32"))), 10)
+            self.assertEqual(len(list(path.glob("density_??.f32"))), 10)
+            for name in path.glob("density_??.f32"):
+                density = np.fromfile(name, dtype=np.float32).reshape(-1, 4)
+                self.assertEqual(int(density[:, 3].sum()), 1_000_000)
             for name in path.glob("points_??.f32"):
                 self.assertEqual(name.stat().st_size, 1_000_000 * 3 * 4)
             coords = np.memmap(path / "points_01.f32", dtype=np.float32, mode="r",

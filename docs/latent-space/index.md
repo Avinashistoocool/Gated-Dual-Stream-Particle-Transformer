@@ -28,24 +28,32 @@ center distance. A center-to-center distance is not a class-overlap statistic
 or a model performance measure.
 
 The status distinguishes **GPU-loaded** records from **enabled for drawing**
-records. During motion the viewer draws an explicitly labeled deterministic
-one-in-100 preview (**100,000 points** with all classes enabled), then redraws
-**all 10,000,000 enabled point records** when the camera stops. No points are
-deleted from the dataset. At rest many points still occupy the same screen
-pixels, hide behind closer points, or fall outside the camera, so “rendered”
-does **not** mean every point is individually visible. Filtering is useful for
-seeing overlapping class structures. Dense clouds and 3D perspective can make
-classes look closer or farther than they are in 128D.
+records. During motion, the viewer represents **every enabled jet** using
+class-preserving spatial density cells, rather than discarding 99% of the
+points. The 64 × 64 × 64 grid over the full PCA coordinate bounds contains
+**94,841 occupied cells** across the ten classes: each stores the mean
+position and count of every jet in its cell. Cell size and opacity indicate
+density but do not display individual positions. When motion stops, the
+viewer redraws **all 10,000,000 individual enabled point records**. At rest,
+many points still occupy the same screen pixels, hide behind closer points,
+or fall outside the camera, so “rendered” does **not** mean every point is
+individually visible. Filtering helps reveal overlapping class structures.
+Dense clouds and 3D perspective can make classes look closer or farther than
+they are in 128D.
 
 The experience requires WebGL2 and an HTTP(S) server. It fetches ten
-12,000,000-byte float32 coordinate chunks and a 10,000,000-byte prediction
-file: approximately **130 MB** of binary data, plus a small HTML file. The
-GPU holds 120 MB of positions and 1.2 MB of motion-preview positions, besides
-browser and framebuffer overhead. A device without sufficient GPU memory,
+12,000,000-byte float32 coordinate chunks, ten density-cell chunks totaling
+**1.52 MB**, and a 10,000,000-byte prediction file: approximately **131.52 MB**
+of binary data, plus a small HTML file. The GPU holds 120 MB of positions
+and 1.52 MB of density cells, besides browser and framebuffer overhead.
+A device without sufficient GPU memory,
 network bandwidth, or WebGL2 may not display it; errors are shown in the
-viewer rather than silently replacing points with a sample. Hover picking
-tests all enabled records and may lag on slower GPUs. The viewer's ten files
-are chunks for delivery, **not a ten-percent sample**.
+viewer rather than silently replacing points with a sample. Click picking
+tests all enabled point records and may lag on slower GPUs. The point chunks
+are for delivery, **not a sample**; density cells aggregate all jet positions
+only while the camera moves. Retaining 10M rather than reducing to 5M is
+feasible on the tested browser; the measured slowdown came from motion
+rendering, not a failed GPU-memory allocation.
 
 ## What was measured
 

@@ -94,13 +94,14 @@ border:1px solid #abb8aa;pointer-events:none;font:11px/1.5 "IBM Plex Mono",monos
     aria-label="Zoom in" title="Zoom in (+)">+</button>
   <button class="small" id="orbit" aria-pressed="false" type="button">Orbit</button>
   <button class="small" id="reset" type="button">Reset</button></div>
-<div class="caption" id="caption">Drag to rotate · +/−, scroll or pinch to zoom · click a point for its test index.
+<div class="caption" id="caption">Drag to rotate · +/−, scroll or pinch to zoom · click a point for its __SPLIT__-cache index.
   Points can overlap on screen; PCA loses information.</div>
 <div id="hit"></div>
 <script id="metadata" type="application/json">__META__</script>
 <script id="font-license" type="application/json">__LICENSE__</script>
 <script id="coords" type="application/octet-stream">__XYZ__</script>
 <script id="predictions" type="application/octet-stream">__PRED__</script>
+<script id="density" type="application/octet-stream">__DENSITY__</script>
 <script>
 "use strict";
 const m=JSON.parse(document.getElementById("metadata").textContent);
@@ -127,14 +128,16 @@ const extent=Math.max(...m.xyz_bounds.flat().map(Math.abs))*1.03;
 const shaderVertex=`#version 300 es
 precision highp float; precision highp int;
 layout(location=0) in vec3 a_position;
+layout(location=1) in float a_density;
 uniform vec3 u_center; uniform float u_extent,u_yaw,u_pitch,u_zoom,u_aspect;
-uniform int u_mask,u_selected; uniform bool u_pick,u_preview;
+uniform int u_mask,u_selected,u_class; uniform bool u_pick,u_preview;
 flat out uint v_id; flat out int v_cls; out float v_depth;
+out float v_density;
 void main(){
   int id=gl_VertexID;
-  int cls=u_preview?id/__PREVIEW_CLASS_SIZE__:id/__CLASS_SIZE__;
-  int rawId=u_preview?cls*__CLASS_SIZE__+(id-cls*__PREVIEW_CLASS_SIZE__)*__PREVIEW_STRIDE__:id;
-  v_id=uint(rawId);v_cls=cls;
+  int cls=u_preview?u_class:id/__CLASS_SIZE__;
+  int rawId=u_preview?-1:id;
+  v_id=uint(rawId);v_cls=cls;v_density=a_density;
   if((u_mask & (1<<cls))==0){gl_Position=vec4(3.,3.,1.,1.);gl_PointSize=0.;return;}
   vec3 p=(a_position-u_center)/u_extent;
   float cy=cos(u_yaw),sy=sin(u_yaw),cp=cos(u_pitch),sp=sin(u_pitch);
@@ -142,13 +145,14 @@ void main(){
   float vert=p.z*cp-yy*sp,depth=p.z*sp+yy*cp;
   float scale=u_zoom*1.7/(3.8-depth);
   gl_Position=vec4(xx*scale/u_aspect,vert*scale,-depth/4.,1.);
-  gl_PointSize=u_pick?9.:(rawId==u_selected?12.:max(2.0,3.8*scale));
+  gl_PointSize=u_pick?9.:(u_preview?clamp(3.8*scale*pow(max(a_density,1.),.18),3.,18.):
+    rawId==u_selected?12.:max(2.0,3.8*scale));
   v_depth=depth;
 }`;
 const shaderFragment=`#version 300 es
 precision highp float;precision highp int;
-flat in uint v_id;flat in int v_cls;in float v_depth;
-uniform bool u_pick;uniform int u_selected;
+flat in uint v_id;flat in int v_cls;in float v_depth,v_density;
+uniform bool u_pick,u_preview;uniform int u_selected;
 out vec4 outColor;
 void main(){
   vec2 q=gl_PointCoord*2.-1.;if(dot(q,q)>1.)discard;
@@ -166,7 +170,8 @@ void main(){
   if(int(v_id)==u_selected){
     outColor=vec4(mix(vec3(.96,.93,.84),palette[v_cls],.45),1.);return;
   }
-  outColor=vec4(palette[v_cls]*brightness,.84);
+  outColor=vec4(palette[v_cls]*brightness,u_preview?
+    clamp(.35+.1*log2(1.+v_density),.4,.95):.84);
 }`;
 function compile(type,source){
   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
@@ -179,16 +184,18 @@ gl.attachShader(program,compile(gl.VERTEX_SHADER,shaderVertex));
 gl.attachShader(program,compile(gl.FRAGMENT_SHADER,shaderFragment));gl.linkProgram(program);
 if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
 gl.useProgram(program);
-const u=Object.fromEntries(["center","extent","yaw","pitch","zoom","aspect","mask","selected","pick","preview"]
+const u=Object.fromEntries(["center","extent","yaw","pitch","zoom","aspect","mask","selected","pick","preview","class"]
   .map(k=>[k,gl.getUniformLocation(program,"u_"+k)]));
 const buffer=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);
 gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,N*3*4,gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
-const previewStride=N>1_000_000?100:10, previewSize=classSize/previewStride;
+const densityOffsets=[0];
+for(const count of m.density_counts)densityOffsets.push(densityOffsets.at(-1)+count);
 const previewVao=gl.createVertexArray(), previewBuffer=gl.createBuffer();
 gl.bindVertexArray(previewVao);gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);
-gl.bufferData(gl.ARRAY_BUFFER,N/previewStride*3*4,gl.STATIC_DRAW);
-gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+gl.bufferData(gl.ARRAY_BUFFER,densityOffsets.at(-1)*16,gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,16,0);
+gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,16,12);
 gl.disable(gl.DITHER);
 const target=gl.createFramebuffer(),colorTarget=gl.createTexture(),depthTarget=gl.createRenderbuffer();
 let loaded=0, selection=-1, prediction=null, needDraw=true, pointer=null, pinchDistance=0;
@@ -205,27 +212,28 @@ function updateStatus(preview=false){
   if(loadError){status.textContent="Load error: "+loadError;return;}
   const drawn=visible.reduce((count,on,i)=>count+(on?
     Math.max(0,Math.min(classSize,loaded-i*classSize)):0),0);
+  const cells=visible.reduce((count,on,i)=>count+(on&&loaded>=(i+1)*classSize?
+    m.density_counts[i]:0),0);
   status.textContent=`${numberFormat.format(loaded)} / ${numberFormat.format(N)} GPU-loaded · `+
     `${numberFormat.format(drawn)} enabled for drawing`+
-    (preview?` · ${numberFormat.format(drawn/previewStride)} motion preview (1 in ${previewStride}); full when still`:" · points overlap");
+    (preview?` · all ${numberFormat.format(drawn)} represented by ${numberFormat.format(cells)} density cells while moving; individual points when still`:" · individual points; pixels overlap");
 }
 function drawPoints(preview=false){
-  const perClass=preview?previewSize:classSize;
   for(let cls=0;cls<10;cls++){
     if(!visible[cls])continue;
     const count=Math.max(0,Math.min(classSize,loaded-cls*classSize));
-    if(count)gl.drawArrays(gl.POINTS,cls*perClass,preview?count/previewStride:count);
+    if(count&&(!preview||count===classSize)){
+      if(preview)gl.uniform1i(u.class,cls);
+      gl.drawArrays(gl.POINTS,preview?densityOffsets[cls]:cls*classSize,
+        preview?m.density_counts[cls]:count);
+    }
   }
 }
-function uploadPreview(bytes,start){
-  const source=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
-  const count=bytes.byteLength/12;
-  if(count%previewStride)throw new Error("Point chunk cannot form exact motion preview");
-  const thin=new Float32Array(count/previewStride*3);
-  for(let i=0;i<count/previewStride;i++)
-    thin.set(source.subarray(i*3*previewStride,i*3*previewStride+3),i*3);
+function uploadDensity(bytes,cls){
+  if(bytes.byteLength!==m.density_counts[cls]*16)
+    throw new Error(`Incomplete density cells for class ${cls}`);
   gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);
-  gl.bufferSubData(gl.ARRAY_BUFFER,start/previewStride*12,thin);
+  gl.bufferSubData(gl.ARRAY_BUFFER,densityOffsets[cls]*16,bytes);
 }
 function resize(){
   const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
@@ -470,7 +478,10 @@ async function decode(){
       if(bytes.byteLength!==classSize*12)throw new Error(`Incomplete ${name}`);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER,cls*classSize*12,bytes);
-      uploadPreview(bytes,cls*classSize);
+      const densityResponse=await fetch(m.density_files[cls]);
+      if(!densityResponse.ok)
+        throw new Error(`Failed to load ${m.density_files[cls]}: HTTP ${densityResponse.status}`);
+      uploadDensity(new Uint8Array(await densityResponse.arrayBuffer()),cls);
       if(gl.getError()!==gl.NO_ERROR)throw new Error(`GPU upload failed at class ${cls}`);
       loaded+=classSize;
       updateStatus();needDraw=true;
@@ -480,12 +491,16 @@ async function decode(){
     if(!response.ok)throw new Error(`Failed to load predictions: HTTP ${response.status}`);
     prediction=new Uint8Array(await response.arrayBuffer());
   }else{
+    const densityBytes=atob(document.getElementById("density").textContent.trim());
+    const cells=Uint8Array.from(densityBytes,c=>c.charCodeAt(0));
+    if(cells.byteLength!==densityOffsets.at(-1)*16)
+      throw new Error("Incomplete density cells");
+    gl.bindBuffer(gl.ARRAY_BUFFER,previewBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,cells);
     const encoded=document.getElementById("coords").textContent.trim();
     for(let offset=0;offset<encoded.length;offset+=1_600_000){
       const raw=atob(encoded.slice(offset,offset+1_600_000));
       const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,loaded*3*4,bytes);
-      uploadPreview(bytes,loaded);
       if(gl.getError()!==gl.NO_ERROR)throw new Error("GPU upload failed");
       loaded+=bytes.length/(3*4);
       updateStatus();needDraw=true;
@@ -500,6 +515,7 @@ async function decode(){
   updateStatus(lastDrawPreview);
   document.getElementById("coords").remove();
   document.getElementById("predictions").remove();
+  document.getElementById("density").remove();
 }
 decode().catch(error=>{loadError=error.message;updateStatus();console.error(error);});
 window.spaceDebug={camera,visible,get loaded(){return loaded;},get selection(){return selection;},
@@ -534,6 +550,34 @@ def build(input_dir, output):
         "split", "n_jets", "counts_per_class", "classes", "retained",
         "explained_variance_ratio", "xyz_bounds", "distance128", "distance3"
     )}
+    grid = 64
+    bounds = np.asarray(metadata["xyz_bounds"], dtype=np.float64)
+    if np.any(bounds[1] <= bounds[0]):
+        raise ValueError("Nonpositive PCA coordinate range")
+    density_data = bytearray()
+    density_counts = []
+    density_files = []
+    for cls in range(10):
+        points = coords[cls * class_size:(cls + 1) * class_size]
+        bins = np.clip(((points - bounds[0]) / (bounds[1] - bounds[0]) * grid).astype(np.int32),
+                       0, grid - 1)
+        keys = bins[:, 0] + grid * (bins[:, 1] + grid * bins[:, 2])
+        _, inverse, counts = np.unique(keys, return_inverse=True, return_counts=True)
+        cells = np.empty((len(counts), 4), dtype=np.float32)
+        for axis in range(3):
+            cells[:, axis] = np.bincount(inverse, weights=points[:, axis]) / counts
+        cells[:, 3] = counts
+        if int(counts.sum()) != class_size:
+            raise ValueError(f"Incomplete density for class {cls}")
+        density_counts.append(len(cells))
+        if split == "train":
+            name = f"density_{cls:02}.f32"
+            (input_dir / name).write_bytes(cells.tobytes())
+            density_files.append(name)
+        else:
+            density_data.extend(cells.tobytes())
+    page_metadata["density_counts"] = density_counts
+    page_metadata["density_grid"] = grid
     if split == "train":
         if output.parent.resolve() != input_dir.resolve():
             raise ValueError("Training page and binary chunks must share the output directory")
@@ -543,6 +587,7 @@ def build(input_dir, output):
             (input_dir / name).write_bytes(coords[cls * class_size:(cls + 1) * class_size].tobytes())
             chunks.append(name)
         page_metadata["chunks"] = chunks
+        page_metadata["density_files"] = density_files
         page_metadata["predictions_file"] = pred_file.name
         public_provenance = {key: metadata[key] for key in (
             "split", "n_jets", "counts_per_class", "classes",
@@ -553,6 +598,8 @@ def build(input_dir, output):
         public_provenance["checkpoint_sha256"] = metadata["fingerprint"]["checkpoint_sha256"]
         public_provenance["source_cache"] = "train_train_10M_all_128"
         public_provenance["source_root"] = "train_10M"
+        public_provenance["motion_density_grid"] = grid
+        public_provenance["motion_density_cells_per_class"] = density_counts
         public_provenance["root_preprocessing_verification"] = [
             {key: row[key] for key in (
                 "class", "selected_cache_index", "root_entry",
@@ -562,10 +609,11 @@ def build(input_dir, output):
         (output.parent / "provenance.json").write_text(
             json.dumps(public_provenance, indent=2) + "\n", encoding="utf-8"
         )
-        xyz_data = pred_data = ""
+        xyz_data = pred_data = density_encoded = ""
     else:
         xyz_data = base64.b64encode(coords.tobytes()).decode("ascii")
         pred_data = base64.b64encode(pred).decode("ascii")
+        density_encoded = base64.b64encode(density_data).decode("ascii")
     meta = json.dumps(page_metadata, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     font_dir = Path(__file__).resolve().parent / "assets" / "fonts"
     fonts = {
@@ -575,10 +623,9 @@ def build(input_dir, output):
     }
     page = (PAGE.replace("__SPLIT__", "training" if split == "train" else "test")
             .replace("__COUNT__", f"{n:,}").replace("__PER_CLASS__", f"{class_size:,}")
-            .replace("__PREVIEW_CLASS_SIZE__", str(class_size // (100 if split == "train" else 10)))
-            .replace("__PREVIEW_STRIDE__", "100" if split == "train" else "10")
             .replace("__CLASS_SIZE__", str(class_size))
-            .replace("__META__", meta).replace("__XYZ__", xyz_data).replace("__PRED__", pred_data))
+            .replace("__META__", meta).replace("__XYZ__", xyz_data)
+            .replace("__PRED__", pred_data).replace("__DENSITY__", density_encoded))
     for placeholder, filename in fonts.items():
         page = page.replace(placeholder, base64.b64encode((font_dir / filename).read_bytes()).decode("ascii"))
     license_text = (font_dir / "LICENSE.txt").read_text(encoding="utf-8-sig")
