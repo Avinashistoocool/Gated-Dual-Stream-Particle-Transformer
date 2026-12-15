@@ -836,20 +836,19 @@
     "seed": 20261215,
     "source_indices_sha256": "cc4f532b11116ca078471aed699103c10702e5b2c523b57b26f4bde3a62f2869"
   },
-  "motion_density_grid": 64,
-  "motion_density_cells_per_class": [
-    8550,
-    6432,
-    8367,
-    5531,
-    6053,
-    11222,
-    8204,
-    7081,
-    7228,
-    7332
+  "motion_points_per_class": [
+    50000,
+    50000,
+    50000,
+    50000,
+    50000,
+    50000,
+    50000,
+    50000,
+    50000,
+    50000
   ],
-  "motion_density_representative": "One seeded, uniformly selected real jet coordinate per occupied class/voxel cell; the cell count includes every selected jet.",
+  "motion_selection": "Uniform without-replacement sample of one in ten original selected points per class, using NumPy default_rng(20261215 + class index). No voxel aggregation or count-weighted markers.",
   "root_preprocessing_verification": [
     {
       "class": "QCD",
