@@ -29,7 +29,7 @@
     
     
       
-        <title>10M training-jet latent space - GDS-ParT</title>
+        <title>5M training-jet latent space - GDS-ParT</title>
       
     
     
@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#ten-million-training-jets-one-latent-space" class="md-skip">
+        <a href="#five-million-training-jets-one-latent-space" class="md-skip">
           Skip to content
         </a>
       
@@ -116,7 +116,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              10M training-jet latent space
+              5M training-jet latent space
             
           </span>
         </div>
@@ -359,7 +359,7 @@
   <span class="md-ellipsis">
     
   
-    10M training-jet latent space
+    5M training-jet latent space
   
 
     
@@ -377,7 +377,7 @@
   <span class="md-ellipsis">
     
   
-    10M training-jet latent space
+    5M training-jet latent space
   
 
     
@@ -603,55 +603,68 @@
   
 
 
-<h1 id="ten-million-training-jets-one-latent-space">Ten million training jets, one latent space<a class="headerlink" href="#ten-million-training-jets-one-latent-space" title="Permanent link">&para;</a></h1>
+<h1 id="five-million-training-jets-one-latent-space">Five million training jets, one latent space<a class="headerlink" href="#five-million-training-jets-one-latent-space" title="Permanent link">&para;</a></h1>
 <p><strong>One point is one simulated JetClass training jet, not a constituent
-particle.</strong> This is the GDS-ParT classifier-input class-token (CLS)
-representation, projected from 128 dimensions to three. It is an <strong>in-sample
-training-set visualization</strong>: it does not measure held-out accuracy, detector
-behavior, or a physical distance between jets.</p>
+particle.</strong> Exactly <strong>5,000,000 of the 10,000,000 training jets</strong> are displayed:
+a seeded, balanced selection of 500,000 per class. This is the GDS-ParT
+classifier-input class-token (CLS) representation, projected from 128
+dimensions to three. It is an <strong>in-sample training-set visualization</strong>: it
+does not measure held-out accuracy, detector behavior, or a physical distance
+between jets.</p>
 <p><a class="md-button md-button--primary" href="train_space.html">Open the full-window interactive 3D space</a>
 <a class="md-button" href="../part-particle-stages/">Compare official ParT particle stages</a></p>
-<p>There are <strong>10,000,000 real generated-dataset jet records</strong> here, exactly
-1,000,000 per class: QCD, Hbb, Hcc, Hgg, H4q, Hqql, Zqq, Wqq, Tbqq, Tbl.
+<p>There are <strong>5,000,000 real generated-dataset jet records</strong> here, exactly
+500,000 per class: QCD, Hbb, Hcc, Hgg, H4q, Hqql, Zqq, Wqq, Tbqq, Tbl.
 They are <em>simulated</em> JetClass jets, <strong>not CMS detector-recorded events</strong>.
 The first three principal components explain <strong>23.47%, 14.87%, and 12.89%</strong>
-of variance respectively, <strong>51.24% combined</strong>. PCA was fitted to the entire
-ten-million-vector training set, not to a displayed subset.</p>
+of the <strong>full ten-million-vector training-set</strong> variance respectively,
+<strong>51.24% combined</strong>. PCA was fitted to all 10M training vectors <strong>before</strong>
+selecting the 5M displayed points. This percentage is not a measurement
+of how much variance the selected 5M alone retains.</p>
 <h2 id="explore">Explore<a class="headerlink" href="#explore" title="Permanent link">&para;</a></h2>
 <p>Drag or use arrow keys to rotate; scroll, pinch, the <strong>+ / −</strong> buttons, or
 the keyboard + / − keys to zoom. <strong>Orbit</strong> animates the camera; <strong>Reset</strong>
-restores its position. Tap/click a point for its training-cache index, parent
-jet class, and predicted class. Use <strong>Classes / filter</strong> to enable or disable
-classes; <strong>Compare class centers / 128D</strong> reports Euclidean distances between
-class mean vectors in the <em>original</em> 128D space, alongside the 3D projected
-center distance. A center-to-center distance is not a class-overlap statistic
-or a model performance measure.</p>
+restores its position. Tap/click a point for its <strong>original training-cache
+index</strong>, parent jet class, and predicted class. The small axis labels
+PC1/PC2/PC3 name directions of greatest variance in 128D, <strong>not</strong> physical
+positions. Use <strong>Jet classes · filter</strong> to enable or disable classes: names
+and text labels accompany colors so colors alone are not required.
+<strong>Class centers in 128D</strong> compares Euclidean distances between means of
+the <strong>selected 5M</strong> original 128D vectors, alongside projected 3D means.
+A center-to-center distance is not class overlap or model accuracy.</p>
 <p>The status distinguishes <strong>GPU-loaded</strong> records from <strong>enabled for drawing</strong>
-records. During motion, the viewer represents <strong>every enabled jet</strong> using
-class-preserving spatial density cells, rather than discarding 99% of the
-points. The 64 × 64 × 64 grid over the full PCA coordinate bounds contains
-<strong>94,841 occupied cells</strong> across the ten classes: each stores the mean
-position and count of every jet in its cell. Cell size and opacity indicate
-density but do not display individual positions. When motion stops, the
-viewer redraws <strong>all 10,000,000 individual enabled point records</strong>. At rest,
+records. The <strong>MOVING / STILL</strong> line makes the rendering mode explicit.
+While moving, the viewer represents every <strong>selected</strong> jet in class-specific
+spatial cells; it does not draw individual positions. The 64 × 64 × 64 grid
+over the selected PCA coordinate bounds has <strong>76,000 occupied cells</strong> across
+the ten classes. Each cell stores the number of jets it represents and the
+actual position of one uniformly chosen, seeded member jet. This avoids
+putting every dense cell at a regular grid midpoint, which created
+misleading straight stripes in the earlier motion view. It is still an
+aggregation, not a reconstruction of individual positions. We draw small,
+flat, opaque markers rather than stacking large translucent glowing splats.
+When motion stops, the viewer redraws <strong>all 5,000,000 individual
+enabled point records</strong>. At rest,
 many points still occupy the same screen pixels, hide behind closer points,
 or fall outside the camera, so “rendered” does <strong>not</strong> mean every point is
 individually visible. Filtering helps reveal overlapping class structures.
 Dense clouds and 3D perspective can make classes look closer or farther than
 they are in 128D.</p>
 <p>The experience requires WebGL2 and an HTTP(S) server. It fetches ten
-12,000,000-byte float32 coordinate chunks, ten density-cell chunks totaling
-<strong>1.52 MB</strong>, and a 10,000,000-byte prediction file: approximately <strong>131.52 MB</strong>
-of binary data, plus a small HTML file. The GPU holds 120 MB of positions
-and 1.52 MB of density cells, besides browser and framebuffer overhead.
+6,000,000-byte float32 coordinate chunks, ten density-cell chunks totaling
+<strong>1.216 MB</strong>, a 5,000,000-byte prediction file, and a 20,000,000-byte
+original-index mapping: approximately <strong>86.216 MB</strong> of binary data plus
+a small HTML file. The GPU holds 60 MB of positions and 1.216 MB of density
+cells, besides browser and framebuffer overhead.
 A device without sufficient GPU memory,
 network bandwidth, or WebGL2 may not display it; errors are shown in the
 viewer rather than silently replacing points with a sample. Click picking
 tests all enabled point records and may lag on slower GPUs. The point chunks
 are for delivery, <strong>not a sample</strong>; density cells aggregate all jet positions
-only while the camera moves. Retaining 10M rather than reducing to 5M is
-feasible on the tested browser; the measured slowdown came from motion
-rendering, not a failed GPU-memory allocation.</p>
+only while the camera moves. The reduction from 10M to 5M is a requested
+view selection to reduce clutter and transfer size, <strong>not</strong> a new model
+evaluation or a claim that the other five million jets are absent from
+the underlying dataset.</p>
 <h2 id="what-was-measured">What was measured<a class="headerlink" href="#what-was-measured" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer">10-epoch best checkpoint</a>
 at <code>checkpoints/v2_shared_10M_10ep/best.pt</code> was loaded with strict matching
@@ -674,23 +687,31 @@ from each of the ten source classes.</p>
 <p>Inference processes the complete <code>train_train_10M_all_128</code> cache (sourced
 from the 100 ROOT files in <code>train_10M</code>), batching by constituent count and
 writing vectors back to original cache order. It produced 10,000,000 float32
-vectors; no class or jet was selected for the public view. PCA accumulates
+vectors. PCA accumulates
 the float64 sums and cross-products of <strong>every</strong> 128D vector in bounded
 chunks, eigendecomposes the centered 128 × 128 sample covariance, then
-projects <strong>every</strong> vector onto the top three eigenvectors. The displayed
-positions are the resulting float32 coordinates; axis signs are fixed by
-making each component's largest-magnitude loading positive. The 128D vectors
-remain local and are <strong>not uploaded</strong> to the site. Public assets include only
-the three coordinates per jet and optional model-prediction byte.</p>
+projects <strong>every</strong> vector onto the top three eigenvectors. After projection,
+NumPy's <code>default_rng(20261215)</code> selects 500,000 unique indices from each
+contiguous one-million-jet class block without replacement; each block is
+sorted back to original cache order. The selected original indices have
+SHA-256 <code>cc4f532b11116ca078471aed699103c10702e5b2c523b57b26f4bde3a62f2869</code>.
+Original 128D class means and projected class means are recomputed from
+<strong>those selected 5M</strong>, not reused from the full training set. Axis signs
+are fixed by making each component's largest-magnitude loading positive.
+The 128D vectors remain local and are <strong>not uploaded</strong>. Public assets
+include only the selected three coordinates, model predictions, and
+original cache indices.</p>
 <p>For a reproducible extraction with the original checkpoint, complete cache,
 and matching ROOT source available locally:</p>
 <div class="highlight"><pre><span></span><code>python extract_full_latent.py --split train \
   --checkpoint checkpoints/v2_shared_10M_10ep/best.pt \
   --cache-dir &lt;train_train_10M_all_128&gt; --root-dir &lt;train_10M&gt; \
-  --output-dir &lt;output-directory&gt; --batch-size 32
-python build_full_latent_space.py --input-dir &lt;output-directory&gt; \
-  --output &lt;output-directory&gt;/train_space.html
-python -m http.server 8000 --directory &lt;output-directory&gt;
+  --output-dir &lt;full-10M-output&gt; --batch-size 32
+python select_training_space.py --source-dir &lt;full-10M-output&gt; \
+  --output-dir &lt;selected-5M-output&gt; --seed 20261215
+python build_full_latent_space.py --input-dir &lt;selected-5M-output&gt; \
+  --output &lt;selected-5M-output&gt;/train_space.html
+python -m http.server 8000 --directory &lt;selected-5M-output&gt;
 </code></pre></div>
 <p>Open <code>http://localhost:8000/train_space.html</code>. On Windows PowerShell, put
 each command on one line and use backslash path separators. The extractor
@@ -699,8 +720,9 @@ its completion marker and recorded checkpoint/cache fingerprint enable
 interrupted inference to resume. CPU inference is possible with <code>--cpu</code>,
 but ten million jets demand substantial time and about <strong>5.12 GB</strong> for
 the intermediate float32 128D vectors before the PCA and export files.
-The fitted PCA mean and three component vectors, class distances,
-split/counts, checkpoint digest and ROOT/cache verification summary are in
+The full-10M fitted PCA mean and three component vectors, selected 5M class
+distances, counts/selection seed/index digest, checkpoint digest and
+ROOT/cache verification summary are in
 the <a href="provenance.json">public provenance file</a>. Original cache and checkpoint
 paths in the local analysis metadata are deliberately omitted from the site.</p>
 <h2 id="interpret-carefully">Interpret carefully<a class="headerlink" href="#interpret-carefully" title="Permanent link">&para;</a></h2>
