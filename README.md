@@ -38,6 +38,12 @@ are documented separately. The held-out test is locked until the
 original complete source/cache manifest is attested before first
 inference; no matched comparison result is claimed here.
 
+**Update (19 December):** The original matched jobs are exploratory, not a
+valid exact-update comparison: mixed-precision overflow caused some
+GDS optimizer steps to be skipped while their scheduler advanced.
+Corrected fresh-run-only trainers are being validated; do not resume
+the original comparison checkpoints or infer a matched result from them.
+
 For context, the [ParT paper][1] reports 0.850 accuracy and 0.9860 AUC
 for ParT trained on 10M jets and 0.837/0.9837 for [ParticleNet][4].
 These are not controlled comparisons: the published models use a different

@@ -16,6 +16,7 @@ import argparse
 import json
 import math
 import os
+import random
 import sys
 import time
 
@@ -49,6 +50,31 @@ def make_lr_lambda(warmup_steps, total_steps):
         progress = min(1.0, progress)
         return 0.5 * (1 + math.cos(math.pi * progress))
     return lr_lambda
+
+
+def exact_optimizer_step(optimizer, scaler, parameters, grad_clip, backward,
+                         max_attempts=16):
+    """Retry the same batch until AMP actually applies one optimizer update."""
+    parameters = tuple(parameters)
+    if not parameters:
+        raise ValueError("No parameters available for the optimizer update")
+    for attempt in range(max_attempts):
+        optimizer.zero_grad(set_to_none=True)
+        result = backward()
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(parameters, grad_clip)
+        scale = scaler.get_scale()
+        scaler.step(optimizer)
+        scaler.update()
+        if scaler.get_scale() >= scale:
+            return result, attempt
+    raise RuntimeError(f"AMP failed to apply an optimizer update after {max_attempts} attempts")
+
+
+def verify_optimizer_steps(optimizer, expected):
+    steps = [state.get("step") for state in optimizer.state.values() if state]
+    if not steps or any(step is None or int(step) != expected for step in steps):
+        raise ValueError(f"AdamW update count does not match global_step={expected}")
 
 
 # ----------------------------------------------------------------------
@@ -229,6 +255,24 @@ def train(args):
         if checkpoint_mode != args.embedding_mode:
             raise ValueError(f"Checkpoint embedding mode {checkpoint_mode!r} does not match "
                              f"requested mode {args.embedding_mode!r}; use a fresh run directory.")
+    if args.exact_updates and args.test:
+        raise ValueError("Exact-update matched training must not open the test split")
+    if args.exact_updates and ck is not None:
+        if not ck.get("exact_updates") or not all(
+            key in ck for key in ("scaler_state", "rng_state", "train_loader_rng",
+                                  "amp_overflow_retries", "scheduler_state", "args")
+        ):
+            raise ValueError("Legacy checkpoint lacks exact-update resume state; start fresh")
+        contract_keys = (
+            "train", "val", "cache_dir", "epochs", "batch_size", "eval_batch_size",
+            "lr", "weight_decay", "warmup_frac", "grad_clip", "max_pairs_per_step",
+            "amp", "seed", "label_smoothing", "ema_decay", "embed_dim", "n_heads",
+            "n_layers", "ffn_dim", "pairwise_embed_dim", "dropout", "max_particles",
+            "gate_mode", "per_layer_gate", "pair_bias", "n_cls_layers", "embedding_mode",
+            "synthetic", "synthetic_batches",
+        )
+        if any(ck["args"].get(key) != getattr(args, key) for key in contract_keys):
+            raise ValueError("Exact-update resume contract mismatch")
     log = RunLogger(args.checkpoint_dir, name="train")
     log.env(args)
     torch.manual_seed(args.seed)
@@ -289,6 +333,7 @@ def train(args):
 
     os.makedirs(args.checkpoint_dir, exist_ok=True)
     best_val_acc, global_step, start_epoch = -1.0, 0, 0
+    amp_retries = 0
     history = []
     if ck is not None:
         model.load_state_dict(ck.get("raw_model_state", ck["model_state"]))
@@ -301,9 +346,26 @@ def train(args):
         global_step = ck.get("global_step", start_epoch * steps_per_epoch)
         best_val_acc = ck.get("best_val_acc", ck.get("val_acc", -1.0))
         history = ck.get("history", [])
+        if args.exact_updates:
+            if (global_step != start_epoch * steps_per_epoch or
+                    len(history) != start_epoch or
+                    ck["scheduler_state"]["last_epoch"] != global_step):
+                raise ValueError("Exact-update checkpoint progress is inconsistent")
+            verify_optimizer_steps(optimizer, global_step)
+            scaler.load_state_dict(ck["scaler_state"])
+            amp_retries = ck["amp_overflow_retries"]
+            random.setstate(ck["rng_state"]["python"])
+            np.random.set_state(ck["rng_state"]["numpy"])
+            torch.set_rng_state(ck["rng_state"]["torch"])
+            if device == "cuda":
+                torch.cuda.set_rng_state_all(ck["rng_state"]["cuda"])
+            if not args.synthetic:
+                train_loader.rng.bit_generator.state = ck["train_loader_rng"]
         _say(f"resumed from {last_path} at epoch {start_epoch}")
 
     def save(name, epoch, val_metrics):
+        if args.exact_updates:
+            verify_optimizer_steps(optimizer, global_step)
         # "model_state" holds the weights used for evaluation (EMA if enabled);
         # "raw_model_state" keeps the raw weights so training can resume exactly
         torch.save({
@@ -313,6 +375,16 @@ def train(args):
             "ema_state": ema.state_dict() if ema is not None else None,
             "optimizer_state": optimizer.state_dict(),
             "scheduler_state": scheduler.state_dict(), "config": vars(cfg),
+            "exact_updates": args.exact_updates,
+            "amp_overflow_retries": amp_retries,
+            "scaler_state": scaler.state_dict(),
+            "rng_state": {
+                "python": random.getstate(), "numpy": np.random.get_state(),
+                "torch": torch.get_rng_state(),
+                "cuda": torch.cuda.get_rng_state_all() if device == "cuda" else None,
+            },
+            "train_loader_rng": (train_loader.rng.bit_generator.state
+                                 if hasattr(train_loader, "rng") else None),
             "val_acc": val_metrics["accuracy"] if val_metrics else None,
             "best_val_acc": best_val_acc, "history": history, "args": vars(args),
         }, os.path.join(args.checkpoint_dir, name))
@@ -325,27 +397,38 @@ def train(args):
 
         for batch in train_loader:
             feats, pairs, mask, labels = prepare_batch(batch, device)
-            optimizer.zero_grad(set_to_none=True)
             # split batches with many particles into micro-batches (gradient
             # accumulation) so the O(B*N^2) pairwise tensor fits in GPU memory
             B, N = feats.shape[:2]
             micro = max(1, min(B, args.max_pairs_per_step // (N * N)))
-            loss_sum, logits_all = 0.0, []
-            for s0 in range(0, B, micro):
-                sl = slice(s0, s0 + micro)
-                with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
-                    lg = model(feats[sl], pairs[sl], mask=mask[sl])
-                    l = F.cross_entropy(lg.float(), labels[sl], reduction="sum",
-                                        label_smoothing=args.label_smoothing) / B
-                scaler.scale(l).backward()
-                loss_sum += l.item()
-                logits_all.append(lg.detach())
-            logits = torch.cat(logits_all)
+            def backward():
+                loss_sum, logits_all = 0.0, []
+                for s0 in range(0, B, micro):
+                    sl = slice(s0, s0 + micro)
+                    with torch.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+                        lg = model(feats[sl], pairs[sl], mask=mask[sl])
+                        l = F.cross_entropy(lg.float(), labels[sl], reduction="sum",
+                                            label_smoothing=args.label_smoothing) / B
+                    scaler.scale(l).backward()
+                    loss_sum += l.item()
+                    logits_all.append(lg.detach())
+                return loss_sum, torch.cat(logits_all)
+
+            if args.exact_updates:
+                (loss_sum, logits), retries = exact_optimizer_step(
+                    optimizer, scaler, model.parameters(), args.grad_clip, backward)
+                amp_retries += retries
+                if retries:
+                    log.event("amp_retry", epoch=epoch + 1, step=global_step + 1,
+                              retries=retries)
+            else:
+                optimizer.zero_grad(set_to_none=True)
+                loss_sum, logits = backward()
+                scaler.unscale_(optimizer)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
+                scaler.step(optimizer)
+                scaler.update()
             loss = torch.tensor(loss_sum)
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
-            scaler.step(optimizer)
-            scaler.update()
             scheduler.step()
             if ema is not None:
                 ema.update_parameters(model)
@@ -397,7 +480,12 @@ def train(args):
 
     _say(f"\nTraining complete. Best val_acc={best_val_acc:.4f}")
 
-    results = {"n_params": n_params, "history": history, "args": vars(args)}
+    if args.exact_updates:
+        if global_step != total_steps:
+            raise ValueError("Exact-update training ended before the required update count")
+        verify_optimizer_steps(optimizer, global_step)
+    results = {"n_params": n_params, "history": history, "args": vars(args),
+               "amp_overflow_retries": amp_retries}
     best_path = os.path.join(args.checkpoint_dir, "best.pt")
     final_model = eval_model()
     if os.path.exists(best_path):
@@ -460,6 +548,8 @@ def build_argparser():
                      help="cap on PyTorch's share of GPU memory (1 = no cap)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--resume", action="store_true", help="resume from checkpoint_dir/last.pt")
+    ap.add_argument("--exact_updates", action="store_true",
+                    help="retry AMP overflow on the same batch; strict, fully stateful resume")
     ap.add_argument("--log_every", type=int, default=50)
 
     ap.add_argument("--label_smoothing", type=float, default=0.1)

@@ -58,6 +58,16 @@ class OfficialTrainerTest(unittest.TestCase):
         torch.testing.assert_close(torch.softmax(logits, dim=1), probabilities,
                                    atol=1e-5, rtol=1e-5)
 
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA required for AMP precision check")
+    def test_pair_embedding_remains_float32_under_amp(self):
+        model = official.build_model().cuda()
+        vectors = torch.zeros(1, 4, 4, device="cuda")
+        vectors[:, 3] = 2
+        with torch.autocast("cuda", dtype=torch.float16):
+            bias = model.pair_embed(vectors)
+        self.assertEqual(bias.dtype, torch.float32)
+        self.assertTrue(torch.isfinite(bias).all())
+
     def test_cli_rejects_test_and_nonmatched_real_recipe(self):
         parser = official.build_argparser()
         with patch("sys.stderr"):
@@ -110,6 +120,10 @@ class OfficialTrainerTest(unittest.TestCase):
             last = torch.load(run / "last.pt", weights_only=False)
             best = torch.load(run / "best.pt", weights_only=False)
             self.assertEqual(last["global_step"], 2)
+            self.assertEqual(last["amp_overflow_retries"], 0)
+            self.assertEqual(
+                {int(state["step"]) for state in last["optimizer_state"]["state"].values()},
+                {2})
             self.assertEqual([x["epoch"] for x in last["history"]], [1, 2])
             self.assertEqual(best["epoch"], 1)
             with self.assertRaisesRegex(ValueError, "complete"):

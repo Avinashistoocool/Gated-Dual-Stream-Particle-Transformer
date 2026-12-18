@@ -17,7 +17,8 @@ import torch
 import torch.nn.functional as F
 
 from data.jetclass_cache import CLASS_LIST, CachedJetLoader
-from train_gds_part import compute_jet_tagging_metrics, make_lr_lambda
+from train_gds_part import (compute_jet_tagging_metrics, exact_optimizer_step,
+                            make_lr_lambda, verify_optimizer_steps)
 from validate_pipeline import TO_OFFICIAL
 
 WEAVER_VERSION = "0.4.17"
@@ -32,16 +33,32 @@ def build_model():
     version = importlib.metadata.version("weaver-core")
     if version != WEAVER_VERSION:
         raise RuntimeError(f"Official ParT requires weaver-core=={WEAVER_VERSION}, found {version}")
-    from weaver.nn.model.ParticleTransformer import ParticleTransformer
+    from weaver.nn.model.ParticleTransformer import PairEmbed, ParticleTransformer
+
+    class Float32PairEmbed(PairEmbed):
+        def forward(self, x, uu=None):
+            with torch.autocast("cuda", enabled=False):
+                return super().forward(
+                    x.float() if x is not None else None,
+                    uu.float() if uu is not None else None)
 
     # Same official architecture as validate_pipeline, but with logits for training.
-    return ParticleTransformer(
+    model = ParticleTransformer(
         input_dim=17, num_classes=10, pair_input_dim=4,
         use_pre_activation_pair=False, embed_dims=[128, 512, 128],
         pair_embed_dims=[64, 64, 64], num_heads=8, num_layers=8,
         num_cls_layers=2, block_params=None,
         cls_block_params={"dropout": 0, "attn_dropout": 0, "activation_dropout": 0},
         fc_params=[], activation="gelu", trim=True, for_inference=False)
+    state = torch.get_rng_state()
+    try:
+        pair = Float32PairEmbed(4, 0, [64, 64, 64, 8],
+                                use_pre_activation_pair=False)
+        pair.load_state_dict(model.pair_embed.state_dict(), strict=True)
+    finally:
+        torch.set_rng_state(state)
+    model.pair_embed = pair
+    return model
 
 
 def model_inputs(batch, device):
@@ -126,7 +143,8 @@ def _contract(args, paths):
         "label_smoothing": args.label_smoothing, "ema_decay": args.ema_decay,
         "amp": args.amp, "max_particles": args.max_particles,
         "weaver_core": WEAVER_VERSION, "input_order": TO_OFFICIAL,
-        "for_inference": False,
+        "for_inference": False, "amp_retry_policy": "same_batch_until_update_v1",
+        "pair_embed_precision": "float32",
     }
 
 
@@ -229,6 +247,7 @@ def train(args):
         optimizer, make_lr_lambda(int(total_steps * args.warmup_frac), total_steps))
     scaler = torch.amp.GradScaler("cuda", enabled=amp)
     history, best_acc, start_epoch, step = [], -1.0, 0, 0
+    amp_retries = 0
     if ck:
         model.load_state_dict(ck["raw_model_state"])
         if ema is not None:
@@ -238,8 +257,10 @@ def train(args):
         scaler.load_state_dict(ck["scaler_state"])
         history, best_acc, start_epoch, step = (
             ck["history"], ck["best_val_acc"], ck["epoch"], ck["global_step"])
+        amp_retries = ck["amp_overflow_retries"]
         if step != start_epoch * len(train_loader):
             raise ValueError("Checkpoint global step is inconsistent")
+        verify_optimizer_steps(optimizer, step)
         if hasattr(model, "trimmer"):
             model.trimmer._counter = ck["trimmer_counter"]
             if ema:
@@ -255,25 +276,27 @@ def train(args):
         loss_sum = 0.0
         for batch in train_loader:
             x, v, mask, y = model_inputs(batch, device)
-            optimizer.zero_grad(set_to_none=True)
             micro = microbatch_size((x,), args.max_pairs_per_step)
-            for start in range(0, len(y), micro):
-                sl = slice(start, start + micro)
-                with torch.autocast("cuda", dtype=torch.float16, enabled=amp):
-                    logits = model(x[sl], v=v[sl], mask=mask[sl]).float()
-                    loss = F.cross_entropy(logits, y[sl], reduction="sum",
-                                           label_smoothing=args.label_smoothing) / len(y)
-                scaler.scale(loss).backward()
-                loss_sum += loss.detach().item() * len(y)
-                correct += (logits.detach().argmax(-1) == y[sl]).sum().item()
+            def backward():
+                batch_loss = 0.0
+                batch_correct = 0
+                for start in range(0, len(y), micro):
+                    sl = slice(start, start + micro)
+                    with torch.autocast("cuda", dtype=torch.float16, enabled=amp):
+                        logits = model(x[sl], v=v[sl], mask=mask[sl]).float()
+                        loss = F.cross_entropy(logits, y[sl], reduction="sum",
+                                               label_smoothing=args.label_smoothing) / len(y)
+                    scaler.scale(loss).backward()
+                    batch_loss += loss.detach().item() * len(y)
+                    batch_correct += (logits.detach().argmax(-1) == y[sl]).sum().item()
+                return batch_loss, batch_correct
+
+            (batch_loss, batch_correct), retries = exact_optimizer_step(
+                optimizer, scaler, model.parameters(), args.grad_clip, backward)
+            amp_retries += retries
+            loss_sum += batch_loss
+            correct += batch_correct
             total += len(y)
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
-            before_scale = scaler.get_scale()
-            scaler.step(optimizer)
-            scaler.update()
-            if scaler.get_scale() < before_scale:
-                raise RuntimeError("AMP skipped an optimizer update; matched step budget invalid")
             scheduler.step()
             if ema:
                 ema.update_parameters(model)
@@ -293,6 +316,7 @@ def train(args):
         improved = metrics["accuracy"] > best_acc
         if improved:
             best_acc = metrics["accuracy"]
+        verify_optimizer_steps(optimizer, step)
         state = {
             "epoch": epoch + 1, "global_step": step, "history": history,
             "best_val_acc": best_acc, "val_acc": metrics["accuracy"],
@@ -301,6 +325,7 @@ def train(args):
             "ema_state": ema.state_dict() if ema else None,
             "optimizer_state": optimizer.state_dict(),
             "scheduler_state": scheduler.state_dict(), "scaler_state": scaler.state_dict(),
+            "amp_overflow_retries": amp_retries,
             "rng": _state_rng(), "train_loader_rng": train_loader.rng.bit_generator.state,
             "trimmer_counter": model.trimmer._counter if hasattr(model, "trimmer") else None,
             "ema_trimmer_counter": ema.module.trimmer._counter if ema and
@@ -319,10 +344,12 @@ def train(args):
     best_state = torch.load(best, map_location="cpu", weights_only=False)
     if not args.synthetic and step != 195_320:
         raise ValueError(f"Matched update count is 195320, got {step}")
+    verify_optimizer_steps(optimizer, step)
     with (out / "results.json").open("w") as fh:
         json.dump({"args": vars(args), "contract": contract, "history": history,
                    "best_epoch": best_state["epoch"], "best_val_acc": best_acc,
                    "global_step": step, "n_params": sum(p.numel() for p in model.parameters()),
+                   "amp_overflow_retries": amp_retries,
                    "wall_seconds": elapsed_before + time.monotonic() - started,
                    "gpu_peak_allocated_bytes": max(peak_before, torch.cuda.max_memory_allocated())
                    if device == "cuda" else 0}, fh, indent=2)

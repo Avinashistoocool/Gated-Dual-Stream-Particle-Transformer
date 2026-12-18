@@ -50,6 +50,24 @@ throughput or validation metrics do not establish matched-arm outcomes.
 The architectures differ in capacity. Compare locked held-out metrics on
 identical data and budgets, not the apparent sharpness of PCA plots.
 
+**Recovery note (19 December 2026):** The original staged 15-job
+revision is not an exact optimizer-update comparison: GDS AMP overflows
+were counted as scheduled steps even when AdamW skipped an update.
+Several seed-11 jobs also failed after a simultaneous filesystem-related
+incident; the official ParT jobs failed before a completed epoch.
+Keep existing checkpoints as exploratory evidence, **not** as inputs to a
+corrected matched run. The updated runner opts GDS into
+`--exact_updates`, retries overflow on the same batch, and checks the
+AdamW step count before saving; the official trainer uses the same
+counted-update rule and keeps the official pair embedding in float32
+under AMP to avoid nonfinite pair-embedding gradients while retaining
+the official architecture and checkpoint tensor names. This is a
+numerical-precision deviation from the unmodified Weaver forward,
+not a claim of identical computations. Fresh corrected runs need newly staged and hashed
+code, separate empty run directories, a bounded real-data GPU pilot,
+independently verified data, and a new spending authorization after the
+accounting discrepancy is resolved. No corrected retry has been submitted.
+
 ## Resource and budget gate
 
 Each definition requests PADUM `standard`, one A100 GPU, four CPU cores and

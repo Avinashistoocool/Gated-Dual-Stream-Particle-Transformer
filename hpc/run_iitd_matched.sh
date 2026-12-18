@@ -113,5 +113,5 @@ else
     --embed_dim 128 --n_heads 8 --n_layers 8 --ffn_dim 512 \
     --pairwise_embed_dim 64 --dropout 0.1 --n_cls_layers 2 \
     --pair_bias 1 --per_layer_gate 0 \
-    --embedding_mode "$embedding" --gate_mode "$gate"
+    --embedding_mode "$embedding" --gate_mode "$gate" --exact_updates
 fi
