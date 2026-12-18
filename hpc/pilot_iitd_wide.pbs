@@ -1,0 +1,30 @@
+#!/bin/bash
+#PBS -N gds_wide_pilot
+#PBS -q debug
+#PBS -l select=1:ncpus=4:ngpus=1:mem=48gb:centos=icelake
+#PBS -l walltime=00:25:00
+#PBS -j oe
+
+set -euo pipefail
+
+: "${BASE:?set BASE to the isolated code directory}"
+: "${DATA:?set DATA to the JetClass split root}"
+: "${RUN:?set RUN to a new pilot checkpoint directory}"
+: "${PYTHON:?set PYTHON to the verified conda Python executable}"
+: "${SOURCE_COMMIT:?set SOURCE_COMMIT to the staged runtime source revision}"
+cd "$BASE"
+export PYTHONNOUSERSITE=1
+export OMP_NUM_THREADS=4
+
+echo "staged source revision: $SOURCE_COMMIT"
+sha256sum gds_part_colab.py train_gds_part.py run_logger.py data/jetclass_cache.py
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+"$PYTHON" -c 'import torch; assert torch.cuda.is_available(); print("torch", torch.__version__, "cuda", torch.version.cuda, "gpu", torch.cuda.get_device_name(0), flush=True)'
+"$PYTHON" train_gds_part.py \
+  --train "$DATA/train" --val "$DATA/val" \
+  --jets_per_class 1000 --val_jets_per_class 100 \
+  --cache_dir "$DATA/cache_pilot" \
+  --epochs 1 --batch_size 512 --eval_batch_size 512 --lr 1e-3 \
+  --max_pairs_per_step 8000000 --gpu_mem_fraction 1 \
+  --embed_dim 128 --embedding_mode wide --per_layer_gate 0 --ema_decay 0.9999 \
+  --log_every 5 --checkpoint_dir "$RUN"

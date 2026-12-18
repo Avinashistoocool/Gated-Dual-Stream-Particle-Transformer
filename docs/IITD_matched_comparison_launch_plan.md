@@ -1,0 +1,88 @@
+# IITD matched-comparison protocol and launch status
+
+Prepared 18 December 2026. This is a reproducibility record, **not** a
+submission instruction or a report of completed comparison results. Private
+account identifiers, paths, authorization records, job IDs and output logs are
+deliberately omitted.
+
+## Frozen design
+
+The predeclared full comparison has five architectures and three independent
+seeds (11, 23, 37), for **15 separate one-GPU jobs**. L-G and L-B retain the
+legacy particle embedding; W-G and W-B select the opt-in 128 -> 512 -> 128
+wide embedding. G uses shared identity-initialized gates, while B omits gates
+but keeps the additive pair bias. P-O trains the official
+`weaver.nn.model.ParticleTransformer` **from scratch**, not from released
+reference weights. Width-matching the GDS embedding does **not** reproduce
+the official ParT embedding's normalization and activation.
+
+Every arm uses the same verified train/validation source IDs and cache:
+10 million training jets, one million validation jets, max 128 particles,
+10 epochs and 195,320 optimizer updates. The common recipe is batch 512,
+AdamW (learning rate 0.001, weight decay 0.01), warmup fraction 0.05,
+label smoothing 0.1, gradient clipping 1 and EMA 0.9999. The GDS arms
+share a cap of 2,000,000 pair elements per optimizer step and use
+eight attention layers, two CLS layers, pair bias and shared gates
+(`--per_layer_gate 0`). Each seed/arm has a unique, initially empty
+persistent run directory; neither old checkpoints nor the separate
+20-epoch exploratory wide run is a valid resume source.
+
+Use the reviewed `hpc/matched_seed{11,23,37}_{lg,lb,wg,wb,po}.pbs`
+definitions with `hpc/run_iitd_matched.sh` only after staging the code,
+verifying `CODE_HASHES`, `SOURCE_COMMIT`, `DATA_HASHES`, `CACHE_HASHES`
+and the original `FROZEN_MANIFEST`, and setting `BASE`, `DATA`,
+`RUN_ROOT` and `PYTHON` to privately verified paths. The source and cache
+preflight covers **only train and validation**; it checks the corresponding
+120 frozen manifest records with explicit, contained path translation.
+The jobs do not pass a test path to either trainer. Before the *first*
+held-out inference, independently build and attest the complete test cache
+against all **135** original source/cache file hashes and preprocessing
+metadata. A byte mismatch blocks test inference; never mint a replacement
+manifest from the newly built cache without independent review.
+
+The released official ParT reference weights are not a matched baseline.
+`train_part_official.py` uses the hash-pinned `weaver-core==0.4.17`
+dependency and tests checkpoint reload and synthetic training; a
+representative IITD full-cache GPU pilot, memory measurement and
+validation behavior remain unverified. Likewise, the active exploratory
+wide run used seed 0, 20 epochs and a *different* microbatch cap; its
+throughput or validation metrics do not establish matched-arm outcomes.
+The architectures differ in capacity. Compare locked held-out metrics on
+identical data and budgets, not the apparent sharpness of PCA plots.
+
+## Resource and budget gate
+
+Each definition requests PADUM `standard`, one A100 GPU, four CPU cores and
+64 GB RAM. The committed definitions originally specify 24 hours; the
+15 accepted queued jobs were subsequently **altered in place** to 48 hours
+at the user's request. The script directives are **not** the live PBS
+records; blindly resubmitting them would create duplicate 24-hour jobs.
+No new submission, cancellation or alteration is implied by this document.
+Queue acceptance does not prove that any GPU has started training, and
+installed GPU count is not concurrent per-user entitlement. Inspect PBS
+resource assignment, authorization and logs before claiming progress.
+
+[IITD's published PADUM charges](https://oldsupercomputing.iitd.ac.in/?charge)
+list the IITD-user **Standard** rate as ₹1 per GPU-hour plus ₹0.10 per
+CPU-core-hour. At those published rates, 15 one-GPU/four-core jobs requested
+for 48 hours correspond to **₹1,008 nominal** in resource reservations;
+an *optional planning* 18% margin makes **₹1,189.44**, not a verified tax
+or invoice. PADUM **High** has different rates and is not interchangeable
+with Standard. The project has an absolute **₹4,000 cumulative ceiling**,
+including the exploratory run, pilots, preparation, authorizations,
+comparisons, evaluations and other charges. The allocation manager has an
+unresolved authorization-versus-PBS-walltime discrepancy on the exploratory
+run; its Cost units must **not** be equated to posted INR. Published rates
+alone do not certify remaining account balance or all-in affordability.
+Reconcile privately with the account owner before authorizing any
+additional spending.
+
+Before any future authorized work, independently confirm the actual
+Standard billing category, applicable taxes/fees and posted INR charges;
+all running and queued commitments; per-user/project concurrency and
+available GPU capacity; immutable code and data hashes; per-arm real-cache
+GPU throughput/memory; and conservative full-scope cost including
+validation, checkpointing and I/O. Review the current PBS state rather than
+assuming this dated launch status remains current. Do not run training on
+the login host, queue test evaluation automatically or infer held-out
+scores from validation.

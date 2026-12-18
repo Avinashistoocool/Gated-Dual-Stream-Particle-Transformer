@@ -1,0 +1,4 @@
+# Reproducible ParT code artifact; install separately with
+# python -m pip install --no-deps --require-hashes -r requirements/official-part.txt
+# after provisioning the compatible CUDA PyTorch and project dependencies.
+weaver-core==0.4.17 --hash=sha256:32b486b926950870dc17efd574d4c8c9bad5aa251d4568752e7afe4d5353d7bb

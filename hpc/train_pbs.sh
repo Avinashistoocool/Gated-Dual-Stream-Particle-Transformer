@@ -29,14 +29,28 @@ BS=${BS:-512}
 LR=${LR:-1e-3}
 MAX_PAIRS=${MAX_PAIRS:-8000000}      # B*N*N per forward pass; ~8M fits 40 GB, raise on 80 GB
 EXTRA=${EXTRA:-}
+EMBEDDING_MODE=${EMBEDDING_MODE:-legacy}
+PER_LAYER_GATE=${PER_LAYER_GATE:-1}
+EMA_DECAY=${EMA_DECAY:-0.999}
+RESUME=${RESUME:-1}
+if [[ "$RESUME" == 1 ]]; then
+  resume_args=(--resume)
+elif [[ "$RESUME" == 0 ]]; then
+  resume_args=()
+else
+  echo "RESUME must be 0 or 1" >&2
+  exit 2
+fi
 
 nvidia-smi || true
 echo "job ${PBS_JOBID:-local} on $(hostname) -> $RUN"
 
-# --resume continues from $RUN/last.pt, so if walltime kills the job just qsub again
+# RESUME=0 starts a fresh run; RESUME=1 continues from $RUN/last.pt if present.
 python train_gds_part.py \
   --train "$TRAIN" --val "$DATA/val" --test "$DATA/test" \
   --cache_dir "$CACHE" --epochs "$EPOCHS" --batch_size "$BS" --lr "$LR" \
-  --max_pairs_per_step "$MAX_PAIRS" --gpu_mem_fraction 0.95 --checkpoint_dir "$RUN" --resume $EXTRA
+  --max_pairs_per_step "$MAX_PAIRS" --gpu_mem_fraction 0.95 --checkpoint_dir "$RUN" \
+  --embedding_mode "$EMBEDDING_MODE" --per_layer_gate "$PER_LAYER_GATE" \
+  --ema_decay "$EMA_DECAY" "${resume_args[@]}" $EXTRA
 
 python make_report.py --run_dir "$RUN"

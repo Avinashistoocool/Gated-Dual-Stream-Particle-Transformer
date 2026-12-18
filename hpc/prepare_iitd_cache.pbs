@@ -1,0 +1,34 @@
+#!/bin/bash
+#PBS -N gds_wide_cache
+#PBS -q standard
+#PBS -l select=1:ncpus=4:mem=64gb:centos=genoa
+#PBS -l walltime=06:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+: "${BASE:?set BASE to the isolated code directory}"
+: "${DATA:?set DATA to the complete JetClass split root}"
+: "${CACHE_RUN:?set CACHE_RUN to a new cache-preparation log directory}"
+: "${PYTHON:?set PYTHON to the verified conda Python executable}"
+: "${SOURCE_COMMIT:?set SOURCE_COMMIT to the staged runtime source revision}"
+: "${DATA_HASHES:?set DATA_HASHES to the source file SHA256 manifest}"
+: "${CACHE_HASHES:?set CACHE_HASHES to a new production cache SHA256 manifest}"
+if [ -e "$DATA/cache_wide_10M" ] || [ -e "$CACHE_RUN" ] || [ -e "$CACHE_HASHES" ]; then
+  echo "cache, cache-run log or cache manifest already exists; inspect before retrying" >&2
+  exit 1
+fi
+
+cd "$BASE"
+export PYTHONNOUSERSITE=1
+export OMP_NUM_THREADS=4
+echo "staged source revision: $SOURCE_COMMIT"
+sha256sum gds_part_colab.py train_gds_part.py data/jetclass_cache.py \
+  hpc/prepare_iitd_cache.pbs hpc/verify_jetclass.py hpc/verify_cache.py
+"$PYTHON" -m hpc.verify_jetclass --data "$DATA" --data_hashes "$DATA_HASHES"
+"$PYTHON" train_gds_part.py \
+  --train "$DATA/train" --val "$DATA/val" \
+  --cache_dir "$DATA/cache_wide_10M" --cache_only \
+  --embed_dim 128 --embedding_mode wide --checkpoint_dir "$CACHE_RUN"
+"$PYTHON" -m hpc.verify_cache --cache "$DATA/cache_wide_10M" \
+  --manifest "$CACHE_HASHES" --create

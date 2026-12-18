@@ -1,0 +1,49 @@
+#!/bin/bash
+#PBS -N gds_aice_wide_test
+#PBS -q standard
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:centos=icelake
+#PBS -l walltime=02:00:00
+#PBS -j oe
+
+set -euo pipefail
+
+: "${BASE:?set BASE to the isolated code directory}"
+: "${DATA:?set DATA to the verified JetClass split root}"
+: "${RUN:?set RUN to the finished wide checkpoint directory}"
+: "${PYTHON:?set PYTHON to the verified conda Python executable}"
+: "${DATA_HASHES:?set DATA_HASHES to the full split SHA256 manifest}"
+: "${CACHE_HASHES:?set CACHE_HASHES to the verified production cache SHA256 manifest}"
+: "${FROZEN_MANIFEST:?set FROZEN_MANIFEST to the independently frozen 135-file SHA256 manifest}"
+: "${SOURCE_COMMIT:?set SOURCE_COMMIT to the staged runtime source revision}"
+cd "$BASE"
+export PYTHONNOUSERSITE=1
+export OMP_NUM_THREADS=4
+
+echo "staged source revision: $SOURCE_COMMIT"
+sha256sum gds_part_colab.py train_gds_part.py hpc/evaluate_best.py \
+  hpc/eval_iitd_wide.pbs hpc/export_viewer_snapshot.py \
+  hpc/verify_jetclass.py hpc/verify_cache.py hpc/verify_matched_manifest.py
+"$PYTHON" -m hpc.verify_jetclass --data "$DATA" --data_hashes "$DATA_HASHES"
+"$PYTHON" -m hpc.verify_cache --cache "$DATA/cache_wide_10M" \
+  --manifest "$CACHE_HASHES" --verify
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+"$PYTHON" - <<'PY'
+import torch
+
+assert torch.cuda.is_available(), "no scheduled CUDA GPU"
+gpu = torch.cuda.get_device_properties(0)
+assert "A100" in gpu.name and 35 * 1024**3 <= gpu.total_memory < 75 * 1024**3, (
+    f"expected PADUM A100 40GB, got {gpu.name} ({gpu.total_memory / 1024**3:.1f} GiB)"
+)
+print("torch", torch.__version__, "cuda", torch.version.cuda,
+      "gpu", gpu.name, "memory_GiB", round(gpu.total_memory / 1024**3, 2), flush=True)
+PY
+VIEWER="${VIEWER:-$BASE/viewer}"
+"$PYTHON" -m hpc.evaluate_best \
+  --run "$RUN" --test "$DATA/test" --data_hashes "$DATA_HASHES" \
+  --frozen_manifest "$FROZEN_MANIFEST"
+"$PYTHON" make_report.py --run_dir "$RUN"
+if [ -d "$VIEWER" ]; then
+  "$PYTHON" -m hpc.export_viewer_snapshot --run "$RUN" \
+    --viewer "$VIEWER" --state Completed || echo "private viewer test snapshot unavailable" >&2
+fi

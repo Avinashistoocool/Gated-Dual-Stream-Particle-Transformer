@@ -29,6 +29,18 @@ BS=${BS:-512}
 LR=${LR:-1e-3}
 MAX_PAIRS=${MAX_PAIRS:-8000000}
 EXTRA=${EXTRA:-}
+EMBEDDING_MODE=${EMBEDDING_MODE:-legacy}
+PER_LAYER_GATE=${PER_LAYER_GATE:-1}
+EMA_DECAY=${EMA_DECAY:-0.999}
+RESUME=${RESUME:-1}
+if [[ "$RESUME" == 1 ]]; then
+  resume_args=(--resume)
+elif [[ "$RESUME" == 0 ]]; then
+  resume_args=()
+else
+  echo "RESUME must be 0 or 1" >&2
+  exit 2
+fi
 
 nvidia-smi || true
 echo "job ${SLURM_JOB_ID:-local} on $(hostname) -> $RUN"
@@ -36,6 +48,8 @@ echo "job ${SLURM_JOB_ID:-local} on $(hostname) -> $RUN"
 python train_gds_part.py \
   --train "$TRAIN" --val "$DATA/val" --test "$DATA/test" \
   --cache_dir "$CACHE" --epochs "$EPOCHS" --batch_size "$BS" --lr "$LR" \
-  --max_pairs_per_step "$MAX_PAIRS" --gpu_mem_fraction 1 --checkpoint_dir "$RUN" --resume $EXTRA
+  --max_pairs_per_step "$MAX_PAIRS" --gpu_mem_fraction 1 --checkpoint_dir "$RUN" \
+  --embedding_mode "$EMBEDDING_MODE" --per_layer_gate "$PER_LAYER_GATE" \
+  --ema_decay "$EMA_DECAY" "${resume_args[@]}" $EXTRA
 
 python make_report.py --run_dir "$RUN"

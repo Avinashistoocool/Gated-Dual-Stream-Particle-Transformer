@@ -1,0 +1,10 @@
+#!/bin/bash
+#PBS -N match_lb_s37
+#PBS -q standard
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:centos=icelake
+#PBS -l walltime=24:00:00
+#PBS -j oe
+
+set -euo pipefail
+: "${BASE:?set BASE to the reviewed staged code directory}"
+ARM=L-B SEED=37 exec bash "$BASE/hpc/run_iitd_matched.sh"

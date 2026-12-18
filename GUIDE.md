@@ -10,7 +10,7 @@ This guide explains how to get the repository running on a new machine, check th
 |---|---|---|
 | GPU | NVIDIA, 6 GB (laptop RTX 4050 works) | 24–80 GB (RTX 4090/A100/H100) |
 | RAM | 16 GB | 32 GB+ |
-| Disk | ~25 GB (10M train + 1M val + 1M test ROOT files + cache) | NVMe/local scratch for the cache |
+| Disk | ~45 GB (10M train + 1M val + 1M test ROOT files + cache) | Extra scratch/headroom for checkpoints and reports |
 | Python | 3.10+ | 3.11 |
 | CUDA driver | anything that supports your torch wheel (`nvidia-smi`) | |
 
@@ -167,9 +167,81 @@ sbatch --export=ALL,DATA=/scratch/$USER/JetClass,EPOCHS=20,RUN=./checkpoints/v2_
 squeue -u $USER
 ```
 
-Both job scripts pass `--resume`. If a job reaches its walltime limit, resubmit the **same command with the same `RUN`** and training continues from `last.pt` (the optimizer, scheduler, and EMA state are restored as well). To pass any other trainer flag, use `EXTRA="--n_layers 8 --pair_bias 1"`.
+By default both job scripts pass `--resume`. If a job reaches its walltime limit, resubmit the **same command with the same `RUN`** and training continues from `last.pt` (the optimizer, scheduler, and EMA state are restored as well). Set `RESUME=0` for an initial run and `RESUME=1` only to continue a matching run. To pass other trainer flags, use `EXTRA="--n_layers 8 --pair_bias 1"`.
 
 The first job builds the cache. If your cluster limits CPU time on GPU nodes, build the cache beforehand in a CPU job with `--cache_only`.
+
+### Preparing a new 128 -> 512 -> 128 embedding run at IIT Delhi
+
+This is **not** a ready-to-submit IITD job specification: the PBS and Slurm scripts are generic alternatives, not verified against an IITD cluster. First obtain the actual scheduler and queue/partition, account/project, GPU type and memory, allowed walltime, CPU/RAM limits, module and conda setup, scratch and persistent storage locations/quotas, transfer or data-access policy, and whether compute nodes have internet access. Edit the scheduler directives and module lines for that environment. Check `nvidia-smi` **on a compute node** and choose a compatible PyTorch CUDA wheel; record `python --version`, `python -m pip freeze`, `torch.__version__`, `torch.version.cuda`, GPU/driver details, the code commit and the data manifest before training. The setup script currently selects a cu121 wheel and unpinned packages; verify and pin the resolved versions for the run, rather than assuming this script reproduces the original environment. Do not fetch data or run setup until the data location and cluster policy are confirmed.
+
+The opt-in `--embedding_mode wide` keeps input `LayerNorm(17)`, GELU and output dropout, but projects 17 -> 128 -> 512 -> 128 for `--embed_dim 128`. It matches the **widths**, not the official ParT embedding: ParT uses input batch normalization, and activation/normalization details here are not asserted to match. The legacy default retains its original weights and checkpoint format. A wide model must train **from scratch**; never resume `v2_shared_10M_20ep/last.pt` or write into an old run directory. The new checkpoint stores `embedding_mode` in `config` and `args`; loading a legacy config without this field still selects the legacy architecture.
+
+Choose a **new, empty** persistent `RUN` directory, and substitute the real locations below (including the existing `train_10M` split and cache, if transferred). Confirm the cache contains the expected `train_train_10M_all_128`, `val_val_all_128`, and `test_test_all_128` directories or allow the trainer to build them from ROOT files. If the copied split directory names or particle limit differ, the cache keys differ and the trainer will rebuild. Select **only one** scheduler after verifying its directives; these examples are for review, not instructions to submit immediately:
+
+```bash
+# Example PBS variables after adapting hpc/train_pbs.sh for the cluster:
+qsub -v DATA=/chosen/JetClass,TRAIN=/chosen/JetClass/train_10M,CACHE=/chosen/JetClass/cache,RUN=./checkpoints/wide_128_512_128_10M,EMBEDDING_MODE=wide,PER_LAYER_GATE=0,EMA_DECAY=0.9999,RESUME=0 hpc/train_pbs.sh
+
+# Or, after adapting hpc/train_slurm.sh for the cluster:
+sbatch --export=ALL,DATA=/chosen/JetClass,TRAIN=/chosen/JetClass/train_10M,CACHE=/chosen/JetClass/cache,RUN=./checkpoints/wide_128_512_128_10M,EMBEDDING_MODE=wide,PER_LAYER_GATE=0,EMA_DECAY=0.9999,RESUME=0 hpc/train_slurm.sh
+```
+
+The examples use the **reported shared-gate** 10M settings (`--per_layer_gate 0 --ema_decay 0.9999`) deliberately. The scripts' defaults are per-layer gates and EMA 0.999, so those defaults do **not** reproduce that run. Other training choices (data, epochs, LR, seed, batch size, max pairs) must be recorded explicitly for a fair comparison. To continue only this new run, reuse its exact `RUN` and flags with `RESUME=1`. For a preliminary local/scheduled dry run, use `--synthetic` with a separate throwaway checkpoint directory; never place smoke checkpoints in the intended production `RUN`. The wider network changes parameter count/capacity, so compare test accuracy/AUC and rejection on identical data and budget, not visual PCA sharpness alone.
+
+On the inspected IITD cluster, PBS `standard` and the `centos=icelake` resource select the A100-family nodes; verify the current queue limits, quotas, GPU/driver and CUDA environment before using these scripts. An allocation-manager project is required; retrieve its name and spending authorization privately from your IITD account rather than recording them in the repository. Authenticate with IITD's own tools on its login host. Never commit credentials, private paths or account transactions.
+
+The IITD-specific scripts use PADUM Ice Lake A100 40GB, not ScAI or PARAM Pragya. The first 10k-train/1k-validation pilot `hpc/pilot_iitd_wide.pbs` established GPU compatibility and warm-up throughput. `hpc/pilot_iitd_aice_fullval.pbs` separately benchmarks 100k training jets and the complete 1M-jet validation/cache under a 25-minute debug cap. The 10M production and final held-out evaluation scripts are `hpc/train_iitd_wide.pbs` and `hpc/eval_iitd_wide.pbs`. Use the separate committed code copy in `BASE`, the existing scratch split root in `DATA`, and a fresh persistent `RUN` under `$HOME` (scratch is not backed up).
+
+**Submit these steps one at a time**, never as unconditional PBS dependencies: confirm the preceding job exited successfully and inspect its GPU, cache, train and validation timings. After all 100 train, 10 validation and 10 test files arrive, freeze `DATA_HASHES` as a JSON object mapping every `train/`, `val/`, and `test/` ROOT filename to its SHA256 computed from the trusted source. Independently validate the full split and hashes on IITD, then run `hpc/prepare_iitd_cache.pbs` on a CPU compute node to build and hash the complete train/validation caches; its `CACHE_HASHES` JSON must be verified before training. The production job repeats both source and cache checks before GPU training. Check posted/authorized project charges **and** conservatively bound cumulative pilot, cache preparation, training, any continuation and final evaluation charges against the approved spending ceiling before each submission; warn at the user-requested ₹3,500 threshold. Project `Cost` units are not proven to be rupees, so do not equate delayed debits with verified INR. Fill the following paths and project name **privately** after independent verification; the commands are templates, not a submission authorization:
+
+```bash
+BASE=/private/staged/repository
+DATA=/private/verified/JetClass
+PYTHON=/private/verified/environment/bin/python
+PROJECT=YOUR_AUTHORIZED_PROJECT
+SOURCE_COMMIT=YOUR_REVIEWED_COMMIT
+DATA_HASHES=/private/verified/source_sha256.json
+CACHE_HASHES=/private/verified/cache_sha256.json
+FROZEN_MANIFEST=/private/verified/frozen_manifest.json
+CACHE_RUN=/private/new/cache_prep_status
+PILOT=/private/new/wide_fullval_pilot
+RUN=/private/new/wide_10M
+qsub -P "$PROJECT" -v BASE="$BASE",DATA="$DATA",PYTHON="$PYTHON",RUN="$PILOT",SOURCE_COMMIT="$SOURCE_COMMIT" "$BASE/hpc/pilot_iitd_aice_fullval.pbs"
+# Only after complete split hashes and the pilot finish:
+qsub -P "$PROJECT" -v BASE="$BASE",DATA="$DATA",PYTHON="$PYTHON",CACHE_RUN="$CACHE_RUN",DATA_HASHES="$DATA_HASHES",CACHE_HASHES="$CACHE_HASHES",SOURCE_COMMIT="$SOURCE_COMMIT" "$BASE/hpc/prepare_iitd_cache.pbs"
+# Only after verified caches, cost and fresh-RUN gates pass:
+qsub -P "$PROJECT" -v BASE="$BASE",DATA="$DATA",PYTHON="$PYTHON",RUN="$RUN",DATA_HASHES="$DATA_HASHES",CACHE_HASHES="$CACHE_HASHES",SOURCE_COMMIT="$SOURCE_COMMIT",RESUME=0 "$BASE/hpc/train_iitd_wide.pbs"
+# Only after all 20 training epochs finish successfully, with no prior test:
+qsub -P "$PROJECT" -v BASE="$BASE",DATA="$DATA",PYTHON="$PYTHON",RUN="$RUN",DATA_HASHES="$DATA_HASHES",CACHE_HASHES="$CACHE_HASHES",FROZEN_MANIFEST="$FROZEN_MANIFEST",SOURCE_COMMIT="$SOURCE_COMMIT" "$BASE/hpc/eval_iitd_wide.pbs"
+```
+
+The 24-hour production script refuses an existing `RUN` when `RESUME=0`; if the bounded walltime ends after a saved epoch, continue **only that same wide RUN** with identical flags and `RESUME=1`, after another cumulative cost check. It never uses a legacy checkpoint. Training selects `best.pt` by validation accuracy and writes no test metric. Only the separate final job checks that training completed all epochs, verifies the held-out test files and evaluates the frozen best checkpoint once; it creates `test_predictions.npz` and `results.json.test`, then `RESULTS.md`. A canceled/failed final job leaves a `test_eval_started` marker to prevent silently repeating test use. PBS may queue A100 nodes even when node state looks "free": check **free GPUs and CPUs**, not merely node state. Do not train or run final GPU evaluation on the login node.
+
+The final job also rechecks all 120 source hashes and both production caches before evaluating test. It builds the test cache **only after best-validation selection is locked**, then matches all 135 original ROOT/cache file hashes and preprocessing metadata against the independently frozen manifest before any test inference. A byte mismatch stops evaluation; do not generate a replacement manifest from the just-built test cache. **Do not queue it with an unconditional PBS `afterok` dependency.** IITD `amgr` is unavailable on the compute nodes in the verified environment; an automatic dependent job cannot perform the required fresh project spending/account check there. After the 20-epoch job exits successfully, use an authorized login session to check the latest project transactions and all outstanding job commitments against the ₹4,000 cap, then manually submit the final job once. A desktop check-in may help when online, but it does not run while the PC is offline and is not required for the PBS training or private viewer refresh.
+
+For the matched-comparison protocol, conditional cost estimates and unresolved
+accounting checks (not a permission to submit more jobs), see
+[the IITD comparison plan](docs/IITD_matched_comparison_launch_plan.md).
+
+For a compact, read-only status card, an authorized terminal on the IITD login
+host can run
+`source /etc/profile.d/pbs.sh; python3 "$BASE/hpc/phone_status.py" --run "$RUN" --job JOB_ID.pbshpc`
+The scheduled production job also refreshes an owner-only, sanitized `$BASE/viewer/snapshot.json`
+once a minute **only while its PBS allocation is running**, if the private 0700 viewer
+directory exists; final training and held-out evaluation update it on completion.
+The snapshot contains no raw logs, checkpoint paths, personal identifiers or
+unverified INR charges. Its timestamp is the last observed update, not proof
+that a job remains running after an abrupt scheduler termination.
+The status card reads the latest completed epoch from `events.jsonl`,
+the best validation checkpoint, and a held-out test metric **only if**
+`results.json` contains one. It also checks the PBS job state, including
+historical exit status. A phone can use the same command only after its owner
+has configured an IITD-approved private SSH/VPN connection and verified the
+login host key against a trusted fingerprint; do not copy private keys into
+the repository, expose a public dashboard, or publish logs/results merely
+for mobile access. The status card is not a substitute for checking the
+actual PBS output and completed metrics before interpreting a run.
 
 ---
 

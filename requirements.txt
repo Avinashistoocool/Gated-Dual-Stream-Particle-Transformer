@@ -6,3 +6,5 @@ awkward
 scikit-learn
 scipy
 matplotlib
+# Official ParT architecture used by train_part_official.py and validate_pipeline.py.
+weaver-core==0.4.17

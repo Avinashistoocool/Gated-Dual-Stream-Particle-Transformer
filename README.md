@@ -26,6 +26,18 @@ The reported v2 model combines this conditioning with the additive pair bias.
 | v2, 10 epochs | 10M | 2.07M | **0.8484** | **0.9853** | [full report](results/v2_shared_10M_10ep/RESULTS.md) |
 | v2, 20 epochs | 10M | 2.07M | in progress | | epoch 8 of 20 saved; val acc 0.8473. Resumable from `checkpoints/v2_shared_10M_20ep/last.pt` ([GUIDE.md](GUIDE.md) §1) |
 
+**New IITD experiments (18 December 2026):** a separate from-scratch
+wide-embedding run was scheduled, and 15 matched legacy/wide gated,
+gate-absent and official-ParT runs across three seeds were accepted by
+PBS. Queue acceptance is not evidence of training or test results; the
+15 matched jobs were still queued at the last documented check
+(13:55 UTC on 18 December). The matched jobs use unique
+checkpoints and train/validation data only. Their [protocol, resource
+requests and conditional budget](docs/IITD_matched_comparison_launch_plan.md)
+are documented separately. The held-out test is locked until the
+original complete source/cache manifest is attested before first
+inference; no matched comparison result is claimed here.
+
 For context, the [ParT paper][1] reports 0.850 accuracy and 0.9860 AUC
 for ParT trained on 10M jets and 0.837/0.9837 for [ParticleNet][4].
 These are not controlled comparisons: the published models use a different
@@ -81,6 +93,9 @@ while the particle embedding has shape `(B, N, 128)`.
 
 1. **Particle embedding**  
    Projects the 17 raw single-particle features into an `embed_dim` latent space.
+   The default legacy projection remains checkpoint-compatible; `--embedding_mode wide`
+   opts into 17 -> 128 -> 512 -> 128 at `--embed_dim 128` for a new run (see
+   [IITD HPC preparation](GUIDE.md#preparing-a-new-128---512---128-embedding-run-at-iit-delhi)).
 
 2. **Pairwise embedding**  
    Projects the 4 pairwise physics features into a relational tensor of shape `(B, N, N, D_p)`.
@@ -152,7 +167,7 @@ qsub -v DATA=/scratch/$USER/JetClass,EPOCHS=20,RUN=./checkpoints/v2_10M hpc/trai
 qstat -u $USER                                            # monitor; logs in $RUN/train.log
 ```
 
-First, edit the `#PBS` queue, resource, and `module load` lines in `hpc/train_pbs.sh` to match your cluster. The job always passes `--resume`, so if the walltime limit stops it, resubmit the same command with the same `RUN` and training continues from `last.pt`. On 40–80 GB GPUs, raise `MAX_PAIRS` (for example to 8–16M) so that fewer micro-batches are needed.
+First, edit the `#PBS` queue, resource, and `module load` lines in `hpc/train_pbs.sh` to match your cluster. The job defaults to `RESUME=1`; use `RESUME=0` for a fresh run and resubmit with `RESUME=1` and the same `RUN` to continue from `last.pt`. The reported shared-gate run required `PER_LAYER_GATE=0,EMA_DECAY=0.9999`; script defaults do not reproduce it. On 40–80 GB GPUs, raise `MAX_PAIRS` (for example to 8–16M) so that fewer micro-batches are needed. For the new wider embedding and IITD-specific prerequisites, see [GUIDE.md](GUIDE.md#preparing-a-new-128---512---128-embedding-run-at-iit-delhi).
 
 ## Training on JetClass (efficient pipeline)
 

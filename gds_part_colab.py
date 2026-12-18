@@ -51,6 +51,9 @@ class GDSParTConfig:
                         (hybrid: multiplicative Q/K gating + additive logit bias).
         n_cls_layers    class-attention blocks with a learned CLS token for pooling
                         (0 = masked mean pooling, as in v1).
+        embedding_mode  "legacy": original 17 -> embed_dim -> embed_dim projection.
+                        "wide": 17 -> embed_dim -> 4*embed_dim -> embed_dim;
+                        both retain input LayerNorm, GELU, and output dropout.
     Setting gate_mode="sigmoid", per_layer_gate=False, pair_bias=False, n_cls_layers=0
     gives the v1 architecture.
     """
@@ -71,9 +74,12 @@ class GDSParTConfig:
         per_layer_gate: bool = True,
         pair_bias: bool = True,
         n_cls_layers: int = 2,
+        embedding_mode: str = "legacy",
     ):
         assert embed_dim % n_heads == 0, "embed_dim must be divisible by n_heads"
         assert gate_mode in ("identity", "sigmoid", "none")
+        if embedding_mode not in ("legacy", "wide"):
+            raise ValueError(f"Unknown embedding_mode: {embedding_mode}")
         self.n_particle_features = n_particle_features
         self.n_pairwise_features = n_pairwise_features
         self.n_classes = n_classes
@@ -88,6 +94,7 @@ class GDSParTConfig:
         self.per_layer_gate = bool(per_layer_gate)
         self.pair_bias = bool(pair_bias)
         self.n_cls_layers = n_cls_layers
+        self.embedding_mode = embedding_mode
 
 
 # ----------------------------------------------------------------------
@@ -96,15 +103,29 @@ class GDSParTConfig:
 class ParticleEmbedding(nn.Module):
     """Projects (B, N, 17) raw single-particle features into (B, N, embed_dim)."""
 
-    def __init__(self, in_features: int, embed_dim: int, dropout: float = 0.1):
+    def __init__(self, in_features: int, embed_dim: int, dropout: float = 0.1,
+                 mode: str = "legacy"):
         super().__init__()
-        self.net = nn.Sequential(
-            nn.LayerNorm(in_features),
-            nn.Linear(in_features, embed_dim),
-            nn.GELU(),
-            nn.Linear(embed_dim, embed_dim),
-            nn.Dropout(dropout),
-        )
+        if mode == "legacy":
+            self.net = nn.Sequential(
+                nn.LayerNorm(in_features),
+                nn.Linear(in_features, embed_dim),
+                nn.GELU(),
+                nn.Linear(embed_dim, embed_dim),
+                nn.Dropout(dropout),
+            )
+        elif mode == "wide":
+            self.net = nn.Sequential(
+                nn.LayerNorm(in_features),
+                nn.Linear(in_features, embed_dim),
+                nn.GELU(),
+                nn.Linear(embed_dim, 4 * embed_dim),
+                nn.GELU(),
+                nn.Linear(4 * embed_dim, embed_dim),
+                nn.Dropout(dropout),
+            )
+        else:
+            raise ValueError(f"Unknown embedding mode: {mode}")
 
     def forward(self, x):
         return self.net(x)
@@ -301,7 +322,7 @@ class GDSParT(nn.Module):
         super().__init__()
         self.cfg = cfg
         self.particle_embed = ParticleEmbedding(cfg.n_particle_features, cfg.embed_dim,
-                                                cfg.dropout)
+                                                cfg.dropout, cfg.embedding_mode)
         self.pairwise_embed = PairwiseEmbedding(cfg.n_pairwise_features,
                                                 cfg.pairwise_embed_dim)
         # shared (non-conditioned) gate, used only when per_layer_gate=False

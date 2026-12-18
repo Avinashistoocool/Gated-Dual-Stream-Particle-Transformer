@@ -212,11 +212,28 @@ def _make_real_loaders(args, cfg):
 
 def train(args):
     global log
+    last_path = os.path.join(args.checkpoint_dir, "last.pt")
+    if args.embedding_mode == "wide" and args.resume and not os.path.exists(last_path):
+        raise FileNotFoundError(f"No wide-run checkpoint to resume at {last_path}; "
+                                "start with a new directory and without --resume.")
+    if args.embedding_mode == "wide" and not args.resume and any(
+        os.path.exists(os.path.join(args.checkpoint_dir, name))
+        for name in ("last.pt", "best.pt")
+    ):
+        raise FileExistsError("Wide embedding requires a fresh checkpoint directory; "
+                             "use --resume only for a matching wide run.")
+    ck = torch.load(last_path, map_location="cpu", weights_only=False) if (
+        args.resume and os.path.exists(last_path)) else None
+    if ck is not None:
+        checkpoint_mode = ck.get("config", {}).get("embedding_mode", "legacy")
+        if checkpoint_mode != args.embedding_mode:
+            raise ValueError(f"Checkpoint embedding mode {checkpoint_mode!r} does not match "
+                             f"requested mode {args.embedding_mode!r}; use a fresh run directory.")
     log = RunLogger(args.checkpoint_dir, name="train")
     log.env(args)
     torch.manual_seed(args.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    use_amp = args.amp and device == "cuda"
+    use_amp = bool(args.amp and device == "cuda")
     if device == "cuda" and args.gpu_mem_fraction < 1:
         # stops the caching allocator from growing past physical VRAM; on Windows
         # (WDDM) it otherwise spills into shared system memory and runs ~5x slower
@@ -229,6 +246,7 @@ def train(args):
         dropout=args.dropout, max_particles=args.max_particles,
         gate_mode=args.gate_mode, per_layer_gate=bool(args.per_layer_gate),
         pair_bias=bool(args.pair_bias), n_cls_layers=args.n_cls_layers,
+        embedding_mode=args.embedding_mode,
     )
     model = GDSParT(cfg).to(device)
     ema = None
@@ -272,9 +290,7 @@ def train(args):
     os.makedirs(args.checkpoint_dir, exist_ok=True)
     best_val_acc, global_step, start_epoch = -1.0, 0, 0
     history = []
-    last_path = os.path.join(args.checkpoint_dir, "last.pt")
-    if args.resume and os.path.exists(last_path):
-        ck = torch.load(last_path, map_location=device, weights_only=False)
+    if ck is not None:
         model.load_state_dict(ck.get("raw_model_state", ck["model_state"]))
         optimizer.load_state_dict(ck["optimizer_state"])
         if "scheduler_state" in ck:
@@ -451,6 +467,9 @@ def build_argparser():
                      help="EMA of weights used for eval/checkpoints (0 = off)")
 
     ap.add_argument("--embed_dim", type=int, default=128)
+    ap.add_argument("--embedding_mode", choices=["legacy", "wide"], default="legacy",
+                     help="legacy projection or 17 -> D -> 4D -> D wide projection "
+                          "(D=128 gives 128 -> 512 -> 128)")
     ap.add_argument("--n_heads", type=int, default=8)
     ap.add_argument("--n_layers", type=int, default=8)
     ap.add_argument("--ffn_dim", type=int, default=512)

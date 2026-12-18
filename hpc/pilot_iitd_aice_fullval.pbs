@@ -1,0 +1,45 @@
+#!/bin/bash
+#PBS -N gds_aice_wide_val
+#PBS -q debug
+#PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:centos=icelake
+#PBS -l walltime=00:25:00
+#PBS -j oe
+
+set -euo pipefail
+
+: "${BASE:?set BASE to the isolated code directory}"
+: "${DATA:?set DATA to the JetClass split root}"
+: "${RUN:?set RUN to a new pilot checkpoint directory}"
+: "${PYTHON:?set PYTHON to the verified conda Python executable}"
+: "${SOURCE_COMMIT:?set SOURCE_COMMIT to the staged runtime source revision}"
+if [ -e "$RUN" ]; then
+  echo "pilot RUN already exists: $RUN" >&2
+  exit 1
+fi
+
+cd "$BASE"
+export PYTHONNOUSERSITE=1
+export OMP_NUM_THREADS=4
+
+echo "staged source revision: $SOURCE_COMMIT"
+sha256sum gds_part_colab.py train_gds_part.py run_logger.py data/jetclass_cache.py
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+"$PYTHON" - <<'PY'
+import torch
+
+assert torch.cuda.is_available(), "no scheduled CUDA GPU"
+gpu = torch.cuda.get_device_properties(0)
+assert "A100" in gpu.name and 35 * 1024**3 <= gpu.total_memory < 75 * 1024**3, (
+    f"expected PADUM A100 40GB, got {gpu.name} ({gpu.total_memory / 1024**3:.1f} GiB)"
+)
+print("torch", torch.__version__, "cuda", torch.version.cuda,
+      "gpu", gpu.name, "memory_GiB", round(gpu.total_memory / 1024**3, 2), flush=True)
+PY
+"$PYTHON" train_gds_part.py \
+  --train "$DATA/train" --val "$DATA/val" \
+  --jets_per_class 10000 --val_jets_per_class 100000 \
+  --cache_dir "$DATA/cache_aice_fullval" \
+  --epochs 1 --batch_size 512 --eval_batch_size 512 --lr 1e-3 \
+  --max_pairs_per_step 8000000 --gpu_mem_fraction 1 \
+  --embed_dim 128 --embedding_mode wide --per_layer_gate 0 --ema_decay 0.9999 \
+  --log_every 50 --checkpoint_dir "$RUN"
