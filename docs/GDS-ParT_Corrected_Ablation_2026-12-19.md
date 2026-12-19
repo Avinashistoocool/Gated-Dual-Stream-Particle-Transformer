@@ -55,6 +55,24 @@ state-conditioned gate. All four models otherwise use eight particle
 attention blocks, two class-attention blocks, 128-dimensional particle
 states, eight heads, and 64-dimensional relation states.
 
+For the gated arms, the shared relation summary and the per-head attention
+logits have the form
+
+$$
+r_i=\frac{\sum_j m_j R_{ij}}{\max(1,\sum_j m_j)},\qquad
+g_i^{Q,K}=1+\tanh(f_{Q,K}(r_i)),\qquad
+s_{ij}^{(h)}=
+\frac{(q_i^{(h)}\odot g_i^{Q,(h)})^\top
+      (k_j^{(h)}\odot g_j^{K,(h)})}{\sqrt{d_h}}
++b^{(h)}(R_{ij}).
+$$
+
+Here `m` masks padded neighbors, `R` is the learned representation of
+four pairwise kinematic features, and `b` is the retained additive
+pairwise bias. The bias-only arms omit the gate factors, not the
+relation embedding or additive bias. This is the shared-gate version
+of GDS-ParT, not the optional state-conditioned per-block gate.
+
 ## 2. Data and fixed training protocol
 
 The frozen JetClass split comprises 10,000,000 training jets and 1,000,000
@@ -105,8 +123,9 @@ interval with two degrees of freedom only after all three cells validate.
 These small-sample intervals characterize seed-to-seed variation under
 this protocol; they do not establish an independent test result.
 
-Paired seed-level contrasts, in percentage points of validation accuracy,
-are L-G minus L-B (legacy gate), W-G minus W-B (wide gate), W-G minus
+Paired seed-level contrasts are calculated on validation-accuracy fractions
+and displayed in percentage points (fraction multiplied by 100):
+L-G minus L-B (legacy gate), W-G minus W-B (wide gate), W-G minus
 L-G (width with gates), and W-B minus L-B (width without gates). The
 difference of the two gate contrasts is a width-by-gate interaction.
 Give each contrast its three paired values and mean, sample SD and
@@ -115,6 +134,18 @@ secondary metric. We will not rank the models by the most favorable seed
 or compare one arm's best epoch to another arm's average. The audited
 reporter withholds all paired contrasts if any of the twelve GDS cells
 is missing or fails validation.
+
+If a separate, financially authorized held-out evaluation becomes possible,
+lock **one** checkpoint only after all twelve cells pass: select the arm
+with the greatest three-seed mean selected-epoch validation accuracy
+(ties: fewer parameters, then alphabetical arm name); within that arm,
+choose the seed with the median selected-epoch validation accuracy
+(ties: smaller seed). Use that run's already-selected first best-accuracy
+checkpoint, record its hash before inference, and evaluate it once.
+This tie-breaking rule was written after the first ten GDS cells were
+known, before the final two completed; it is **not** a prospectively
+registered rule from before the experiment. Validation-based model
+selection cannot turn validation accuracy into an unbiased test estimate.
 
 ## 4. Corrected phase-one observations
 
@@ -228,7 +259,8 @@ be retroactively relabeled as an official benchmark.
    [arXiv:2202.03772](https://arxiv.org/abs/2202.03772);
    [upstream training recipe](https://github.com/jet-universe/particle_transformer/blob/main/train_JetClass.sh)
    and [released weights](https://github.com/jet-universe/particle_transformer/blob/main/models/ParT_full.pt).
-2. The exact-update trainer, frozen-run preflight and validation-only
+2. [JetClass dataset release](https://zenodo.org/records/6619768).
+3. The exact-update trainer, frozen-run preflight and validation-only
    checkpoint auditor are `train_gds_part.py`,
    `hpc/run_iitd_matched.sh` and `hpc/report_exact_matrix.py` at
    the source revision above. The original GDS-ParT architecture and
