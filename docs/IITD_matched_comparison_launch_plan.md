@@ -108,6 +108,32 @@ original invalid exploratory runs. Phase two requires a new PBS,
 financial and data-integrity gate and is not authorized by successful
 phase-one submission alone.
 
+For Report 1, select each run's **first epoch maximizing validation
+accuracy** and report its validation macro-OVO AUC from that same epoch,
+not the independently best AUC. Per architecture, show all three
+seed-level cells, including failures or missing jobs, and compute a
+descriptive sample mean, sample SD and two-sided Student-t 95% interval
+(two degrees of freedom) only when all three corrected runs validate.
+These are repeated-seed descriptive intervals, not a held-out test
+comparison or evidence of architecture superiority. Independently
+confirm PBS exit status, 195,320 actual AdamW updates, scheduler/EMA
+state and the exact protocol before including any cell. The
+`hpc/report_exact_matrix.py` auditor accepts an owner-verified,
+timestamped PBS/account ledger and trusted run checkpoints for this
+purpose; allocation-manager Cost units remain separate from any INR
+charges, which need independent billing evidence. Invoke it with
+`--run-root`, `--verified-jobs` and a new `--output` path. The ledger
+JSON has top-level `observed_at` (timezone-aware ISO timestamp),
+`source_commit` (full reviewed SHA), and `jobs`: exactly 15 entries
+with `arm`, `seed`, `job_id`, PBS `state` and, for finished jobs,
+`exit_code`. A missing submission uses `state: "missing"` and
+`job_id: null`; failed jobs also need an evidence-based
+`failure_category`. Optional `cost_units` must be explicitly
+reconciled; optional `verified_inr` requires an `inr_evidence` billing
+reference. Missing cost evidence stays null rather than being inferred
+from allocation units. Keep this ledger and the generated report
+owner-only; only use trusted private checkpoint files.
+
 ## Resource and budget gate
 
 Each definition requests PADUM `standard`, one A100 GPU, four CPU cores and
