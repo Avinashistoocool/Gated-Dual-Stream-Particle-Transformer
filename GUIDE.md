@@ -222,7 +222,7 @@ The final job also rechecks all 120 source hashes and both production caches bef
 
 For the matched-comparison protocol, conditional cost estimates and unresolved
 accounting checks (not a permission to submit more jobs), see
-[the IITD comparison plan](docs/IITD_matched_comparison_launch_plan.md).
+[the IITD comparison plan](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/IITD_matched_comparison_launch_plan.md).
 
 For a compact, read-only status card, an authorized terminal on the IITD login
 host can run

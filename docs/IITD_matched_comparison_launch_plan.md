@@ -60,9 +60,10 @@ manifest from the newly built cache without independent review.
 
 The released official ParT reference weights are not a matched baseline.
 `train_part_official.py` uses the hash-pinned `weaver-core==0.4.17`
-dependency and tests checkpoint reload and synthetic training; a
-representative IITD full-cache GPU pilot, memory measurement and
-validation behavior remain unverified. Likewise, the active exploratory
+dependency and tests checkpoint reload and synthetic training. A
+representative IITD full-cache GPU pilot has since passed, but it does
+not verify full-epoch validation behavior; the P-O baseline caveat above
+applies. Likewise, the separate exploratory
 wide run used seed 0, 20 epochs and a *different* microbatch cap; its
 throughput or validation metrics do not establish matched-arm outcomes.
 The architectures differ in capacity. Compare locked held-out metrics on
@@ -86,13 +87,16 @@ code, separate empty run directories, a bounded real-data GPU pilot,
 independently verified data, and a fresh spending gate. The earlier
 authorization discrepancy was reconciled in allocation-manager Cost
 units on 19 December, but a Cost-unit-to-INR billing statement has not
-been independently verified. No corrected retry has been submitted.
+been independently verified. This recovery note describes the
+pre-submission state; the fresh corrected phase-one launch followed the
+pilot, as recorded in the status addendum.
 
 The corrected revision also writes GDS exact-update checkpoints through a
 same-directory pending file and atomic rename. A leftover pending file blocks
 automatic resume rather than silently accepting an ambiguous checkpoint.
-Before launching corrected runs, run the isolated `hpc/pilot_iitd_exact.pbs`
-on one PADUM A100 40GB with a new `matched_all15_*` RUN_ROOT. The pilot
+Before the corrected phase-one launch, the isolated
+`hpc/pilot_iitd_exact.pbs` ran on one PADUM A100 40GB with a new
+`matched_all15_*` RUN_ROOT. The pilot
 uses a separate `pilot_wg_s11` directory, leaving all 15 production run
 names unoccupied. The pilot
 reuses the matched jobs' code/source/cache/manifest and package preflight,
@@ -112,8 +116,9 @@ the test split, and must not be submitted without renewed private
 allocation-manager authentication, reconciled liabilities and the cumulative
 ₹4,000 cap. Corrected full jobs need newly staged reviewed source hashes,
 unique run roots and **48-hour PBS walltimes**; do not reuse the original
-24-hour script directives or any previous job IDs. Queue all 15 only after
-the pilot and accounting gates pass. After those runs finish, create a
+24-hour script directives or any previous job IDs. The 15 phase-one jobs
+were queued after their pilot and initial accounting gates; no subsequent
+submission inherits that authorization. After those runs finish, create a
 first report from corrected exact-update validation results only, listing
 all five arms by seed (11, 23, 37), accuracy, AUC, update counts,
 failures, costs and source revisions. Keep the held-out test blind. A

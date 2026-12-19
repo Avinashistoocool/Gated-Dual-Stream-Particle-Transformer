@@ -5,6 +5,7 @@
 pairwise particle physics into attention.
 
 [Technical report (PDF)](GDS-ParT_Technical_Report.pdf){ .md-button .md-button--primary }
+[Corrected validation ablation (draft)](GDS-ParT_Corrected_Ablation_2026-12-19.md){ .md-button }
 [Published report on Zenodo](https://zenodo.org/records/24377809){ .md-button }
 [Interactive explainer](gds_vs_part.html){ .md-button }
 [5M training-jet latent space](latent-space/index.md){ .md-button }
@@ -34,7 +35,7 @@ The pair physics therefore changes the space in which particles compare themselv
 final attention scores. The reported v2 model is a hybrid. It keeps a ParT-style per-head pair bias
 next to the gates and pools with two class-attention blocks.
 
-## Results (10M training jets, 1M-jet balanced test subset)
+## Historical results (10M training jets, 1M-jet balanced test subset)
 
 | Model | Params | Test accuracy | Macro AUC |
 |---|---|---|---|
@@ -43,11 +44,14 @@ next to the gates and pools with two class-attention blocks.
 | ParT, 10M jets (published) | 2.14M | 0.850 | 0.9860 |
 | ParticleNet, 10M jets (published) | 370k | 0.837 | 0.9837 |
 
-The ParT comparison is useful context but not controlled. The published model saw about five times
-more jets with a different optimiser and was evaluated on the full 20M test set. At a small
-training budget, shared gates plus bias exceeded bias only by 0.002346 validation accuracy;
-whether this difference is reproducible is unknown with one seed. The gates-only variant
-performed substantially worse at this budget. The [technical report](GDS-ParT_Technical_Report.pdf) covers this
+These historical, exploratory results are **not** pooled with the fresh corrected
+three-seed validation study linked above. The published ParT comparison is useful
+context but not controlled: it used a different optimizer, training exposure and
+test-set size. A separate earlier one-seed, small-budget ablation observed a
+0.002346 validation-accuracy advantage for shared gates plus bias over bias only;
+that observation is not evidence of a reproducible gate benefit. The gates-only
+variant performed substantially worse at that budget. The
+[technical report](GDS-ParT_Technical_Report.pdf) covers this
 in detail, together with the per-class rejections and the limitations. Full tables are in
 [`results/v2_shared_10M_10ep/RESULTS.md`](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/results/v2_shared_10M_10ep/RESULTS.md).
 
@@ -55,6 +59,7 @@ in detail, together with the per-class rejections and the limitations. Full tabl
 
 | | |
 |---|---|
+| [**Corrected validation ablation (draft)**](GDS-ParT_Corrected_Ablation_2026-12-19.md) | Fresh three-seed legacy/wide x shared-gate/bias-only comparison. Validation only; the remaining wide bias-only seed and financial/test gates are explicitly marked. The scratch official-ParT pilot is excluded from primary claims. |
 | [**Technical report (PDF)**](GDS-ParT_Technical_Report.pdf) | Architecture, input features, attention and gate equations, gate-path gradients, training recipe, metrics, results, ablations and limitations. The LaTeX source is [`docs/GDS-ParT_Technical_Report.tex`](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/GDS-ParT_Technical_Report.tex). |
 | [**GDS vs ParT, interactive**](gds_vs_part.html) | Builds both architectures from tensors upward, with a live toy model comparing attention maps and an answered list of questions. |
 | [**5M training-jet latent space**](latent-space/index.md) | Full-window interactive 3D PCA of a seeded, balanced **5M training-jet selection** (500k per class); axes fitted on all 10M simulated JetClass training jets, one CLS vector per jet. |

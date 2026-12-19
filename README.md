@@ -26,23 +26,20 @@ The reported v2 model combines this conditioning with the additive pair bias.
 | v2, 10 epochs | 10M | 2.07M | **0.8484** | **0.9853** | [full report](results/v2_shared_10M_10ep/RESULTS.md) |
 | v2, 20 epochs | 10M | 2.07M | in progress | | epoch 8 of 20 saved; val acc 0.8473. Resumable from `checkpoints/v2_shared_10M_20ep/last.pt` ([GUIDE.md](GUIDE.md) §1) |
 
-**New IITD experiments (18 December 2026):** a separate from-scratch
-wide-embedding run was scheduled, and 15 matched legacy/wide gated,
-gate-absent and official-ParT runs across three seeds were accepted by
-PBS. Queue acceptance is not evidence of training or test results; the
-15 matched jobs were still queued at the last documented check
-(13:55 UTC on 18 December). The matched jobs use unique
-checkpoints and train/validation data only. Their [protocol, resource
-requests and conditional budget](docs/IITD_matched_comparison_launch_plan.md)
-are documented separately. The held-out test is locked until the
-original complete source/cache manifest is attested before first
-inference; no matched comparison result is claimed here.
-
-**Update (19 December):** The original matched jobs are exploratory, not a
-valid exact-update comparison: mixed-precision overflow caused some
-GDS optimizer steps to be skipped while their scheduler advanced.
-Corrected fresh-run-only trainers are being validated; do not resume
-the original comparison checkpoints or infer a matched result from them.
+**Corrected IITD study (19 December 2026):** The original matched jobs
+are exploratory, not an exact-update comparison: some GDS mixed-precision
+overflows skipped AdamW updates while advancing the scheduler. Fresh runs
+using a counted same-batch retry protocol now compare legacy/wide
+embeddings with shared gates or pair bias alone across three seeds.
+At the 13:38 UTC snapshot, eleven of twelve GDS runs had finished and
+passed exact-update checkpoint audits; wide bias-only seed 37 remained
+active. The [validation-only ablation draft](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md)
+records every completed cell and marks missing cells. The separate
+official-architecture ParT scratch arm is **excluded from primary claims**
+because a batching/BatchNorm confound prevents interpreting it as an
+official baseline reproduction. No held-out test was opened for the
+corrected study; further spending requires a verified financial gate.
+See the [frozen protocol and status addendum](docs/IITD_matched_comparison_launch_plan.md).
 
 For context, the [ParT paper][1] reports 0.850 accuracy and 0.9860 AUC
 for ParT trained on 10M jets and 0.837/0.9837 for [ParticleNet][4].
@@ -216,6 +213,7 @@ t→bℓν (99.5%).
 Browse everything at **[avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer](https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/)**.
 
 - [**Technical report (PDF)**](docs/GDS-ParT_Technical_Report.pdf): motivation, architecture diagram, the input features, embeddings, ParT-style bias and GDS gating, gate gradients, the full forward pass, the training recipe, evaluation metrics, results, ablations, limitations and outlook. The LaTeX source is [`docs/GDS-ParT_Technical_Report.tex`](docs/GDS-ParT_Technical_Report.tex). Compile it with pdfLaTeX, running it twice.
+- [**Corrected validation ablation (draft)**](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md): fresh three-seed legacy/wide and gate/bias-only comparison; validation-only, with exact-update audits and an excluded official-architecture pilot.
 - [**GDS vs ParT, interactive**](https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/gds_vs_part.html): the visual explainer and question list from [`docs/gds_vs_part.html`](docs/gds_vs_part.html).
 - [**Setup and training guide**](GUIDE.md): environment, data, validation, training, ablations and troubleshooting.
 

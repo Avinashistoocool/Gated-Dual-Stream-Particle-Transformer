@@ -1,9 +1,9 @@
 # Corrected GDS-ParT embedding and gate ablations on JetClass
 
 **Technical-report draft, 19 December 2026. Validation only; not a held-out
-test result or a comparison with published ParT.** The seed-37 wide runs were
-still running at the observation below. Complete three-seed estimates and
-conclusions must replace the provisional table before release.
+test result or a comparison with published ParT.** One seed-37 wide run was
+still running at the observation below. Complete four-arm contrasts and
+conclusions must replace this provisional analysis before release.
 
 ## Abstract
 
@@ -15,11 +15,11 @@ attention bias. We train each configuration from scratch with seeds 11, 23,
 and 37 on the same frozen ten-million-jet JetClass training cache and assess
 the same one-million-jet validation cache. Training uses an exact successful
 optimizer-update contract, with 195,320 AdamW updates over ten epochs and
-same-batch retries for AMP overflows. At the current snapshot, ten of twelve
+same-batch retries for AMP overflows. At the current snapshot, eleven of twelve
 GDS runs have completed; all reported cells passed checkpoint and PBS
-audits. The completed wide configurations have validation accuracies around
-0.850-0.851, but the missing seed-37 cells preclude a complete repeated-seed
-comparison. This is an internal architecture ablation, not evidence that
+audits. Three arms have complete three-seed results; the wide bias-only
+seed-37 result is missing, so the prespecified four-arm paired contrasts
+are withheld. This is an internal architecture ablation, not evidence that
 GDS-ParT outperforms official ParT: a separate scratch-trained
 official-architecture arm has a demonstrated normalization and batching
 confound and is excluded from the primary analysis. No held-out test set was
@@ -150,10 +150,10 @@ selection cannot turn validation accuracy into an unbiased test estimate.
 
 ## 4. Corrected phase-one observations
 
-Snapshot 19 December 2026, 12:09 UTC. Values are from each run's selected
+Snapshot 19 December 2026, 13:38:27 UTC. Values are from each run's selected
 validation epoch; `pending` means no completed final audit, **not** an
 imputed score. PBS exit 0 and exact 195,320-update checkpoint consistency
-were audited for the ten completed GDS cells.
+were audited for the eleven completed GDS cells.
 
 | Arm | Seed | Selected epoch | Validation accuracy | Macro OVO AUC | AMP same-batch retries |
 |---|---:|---:|---:|---:|---:|
@@ -165,18 +165,29 @@ were audited for the ten completed GDS cells.
 | L-B | 37 | 10 | 0.849376 | 0.9857943 | 78 |
 | W-G | 11 | 10 | 0.851087 | 0.9860530 | 87 |
 | W-G | 23 | 10 | 0.851004 | 0.9860325 | 81 |
-| W-G | 37 | pending | pending | pending | pending |
+| W-G | 37 | 10 | 0.850600 | 0.9859908 | 84 |
 | W-B | 11 | 10 | 0.850180 | 0.9859788 | 82 |
 | W-B | 23 | 10 | 0.850860 | 0.9860101 | 81 |
 | W-B | 37 | pending | pending | pending | pending |
 
+Three arms now have complete descriptive three-seed summaries. Intervals
+use a two-sided Student-t critical value with two degrees of freedom;
+they are **not** evidence of held-out generalization.
+
+| Arm | Mean validation accuracy | Sample SD | SE | Descriptive 95% t interval | Mean same-epoch AUC |
+|---|---:|---:|---:|---|---:|
+| L-G | 0.848594 | 0.000426 | 0.000246 | [0.847535, 0.849654] | 0.985684 |
+| L-B | 0.849377 | 0.000501 | 0.000289 | [0.848133, 0.850622] | 0.985814 |
+| W-G | 0.850897 | 0.000261 | 0.000150 | [0.850250, 0.851544] | 0.986025 |
+| W-B | pending | pending | pending | pending | pending |
+
 The observed seed-11 and seed-23 wide-gate accuracy differences are
-0.000907 and 0.000144 respectively. Neither is a three-seed effect or a
-significance claim. In particular, the completed legacy gate contrasts
-are -0.000008, -0.001068, and -0.001273, so a uniform positive gate
-benefit is already unsupported. Parameter counts and the uncompleted
-wide seed-37 runs further limit interpretation. Full arm summaries and
-paired intervals are deliberately withheld until both cells finish.
+0.000907 and 0.000144 respectively. They are not a complete three-seed
+effect or a significance claim. The three legacy gate differences
+(-0.000008, -0.001068, -0.001273) do not support a uniform positive gate
+benefit. The uncompleted W-B seed-37 cell prevents every prespecified
+four-arm paired contrast, including the gate-by-width interaction; none
+is imputed or selectively estimated here.
 
 ## 5. Excluded official-architecture pilot
 
@@ -210,8 +221,9 @@ from that validation cache; the scratch-run EMA predictions on the same
 jets gave 0.759296 and 0.969849. This supports the basic feature and label
 mapping, but does **not** prove official full-validation performance. The
 bounded diagnostic ran locally under PyTorch 2.11.0+cu128 rather than the
-HPC training environment, so its score is not a controlled framework
-reproduction either.
+HPC training environment; the released inference wrapper also uses
+different internal autocast settings from the scratch model. Its score
+is therefore not a controlled framework/precision reproduction either.
 On a different 1,000 balanced validation jets, scratch raw weights
 achieved 0.745 accuracy and EMA weights 0.738. With weights frozen and
 only the BatchNorm modules temporarily using batch statistics in memory,
@@ -225,6 +237,10 @@ statistics to localize sensitivity; they are not candidate validation
 scores, do not justify adjusting running statistics using validation data,
 and do not identify a uniquely correct training repair. The pilot is
 excluded from all primary comparisons, intervals and superiority claims.
+The released weights perform well on the same zero-padded validation
+cache, so zero padding **at inference alone** is not shown to cause the
+scratch-model deficit; the training-time interaction with bucketed
+BatchNorm remains the leading, not uniquely proven, explanation.
 
 ## 6. Limitations and next evidence
 
@@ -232,9 +248,9 @@ This is a three-seed internal ablation with unequal parameter counts
 and validation-based epoch selection, not a held-out benchmark
 or a causal attribution to gates alone. The fixed seeds and saved RNG
 state do not establish bit-for-bit reproducibility across GPU software
-stacks. Nine of the ten completed GDS cells selected epoch 10, so the
+stacks. Ten of the eleven completed GDS cells selected epoch 10, so the
 locked ten-epoch budget is not evidence that the architectures have
-converged. Two wide seed-37 runs had not
+converged. One wide seed-37 run had not
 completed at this snapshot; earlier exploratory checkpoints with
 miscounted AMP updates are not pooled. The original paper's released
 ParT checkpoint and published results are external references, not a
@@ -247,8 +263,8 @@ test or phase-two job was launched. If these gates remain blocked, this
 document remains a validation-only technical report, not a paper with
 held-out generalization evidence.
 
-The immediate next update is to audit the remaining two GDS checkpoints,
-replace the pending cells and compute all prespecified paired estimates.
+The immediate next update is to audit the remaining W-B seed-37 checkpoint,
+replace its pending cell and compute all prespecified paired estimates.
 Any future official-model baseline requires a separately reviewed
 training/validation loader and preprocessing protocol, a full-cache
 pilot, and fresh independent runs; existing scratch ParT jobs must not
