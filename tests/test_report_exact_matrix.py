@@ -107,6 +107,44 @@ class ExactReportTests(unittest.TestCase):
         self.assertEqual(summary["validation_accuracy"]["sample_sd"], 0)
         self.assertEqual(summary["validation_accuracy"]["ci95_t"], [0.8, 0.8])
 
+    def test_paired_gds_contrasts_require_all_four_arms_at_each_seed(self):
+        scores = {
+            11: {"L-B": 0.80, "L-G": 0.81, "W-B": 0.82, "W-G": 0.84},
+            23: {"L-B": 0.78, "L-G": 0.80, "W-B": 0.81, "W-G": 0.82},
+            37: {"L-B": 0.76, "L-G": 0.77, "W-B": 0.80, "W-G": 0.82},
+        }
+        ledger = self.ledger()
+        for seed, arms in scores.items():
+            for arm, accuracy in arms.items():
+                self.run_artifacts(arm, seed, peak=accuracy)
+                job = next(item for item in ledger["jobs"]
+                           if item["arm"] == arm and item["seed"] == seed)
+                job.update(job_id=f"{1195800 + seed}{list(arms).index(arm)}.pbshpc",
+                           state="F", exit_code=0)
+
+        paired = report(self.root, ledger, PHASE_ONE)["paired_gds_validation_accuracy"]
+        self.assertTrue(paired["complete"])
+        self.assertEqual(paired["missing_cells"], [])
+        self.assertAlmostEqual(paired["contrasts"]["legacy_gate"]["mean"], 0.0133333333)
+        self.assertAlmostEqual(paired["contrasts"]["wide_gate"]["mean"], 0.0166666667)
+        self.assertAlmostEqual(paired["contrasts"]["gated_width"]["mean"], 0.0333333333)
+        self.assertAlmostEqual(paired["contrasts"]["bias_only_width"]["mean"], 0.03)
+        interaction = paired["contrasts"]["gate_width_interaction"]
+        self.assertEqual(list(interaction["per_seed"]), list(PHASE_ONE))
+        self.assertAlmostEqual(interaction["per_seed"][23], -0.01)
+        self.assertAlmostEqual(interaction["mean"], 1 / 300)
+        self.assertLess(interaction["ci95_t"][0], 0)
+        self.assertGreater(interaction["ci95_t"][1], 0)
+
+        missing = next(job for job in ledger["jobs"]
+                       if job["arm"] == "W-G" and job["seed"] == 37)
+        missing.update(job_id=None, state="missing")
+        missing.pop("exit_code")
+        paired = report(self.root, ledger, PHASE_ONE)["paired_gds_validation_accuracy"]
+        self.assertFalse(paired["complete"])
+        self.assertEqual(paired["missing_cells"], [{"arm": "W-G", "seed": 37}])
+        self.assertEqual(paired["contrasts"], {})
+
     def test_six_seed_report_separates_phase_means_and_requires_all_cells(self):
         seeds = PHASE_ONE + PHASE_TWO
         ledger = self.ledger(seeds)
@@ -124,6 +162,11 @@ class ExactReportTests(unittest.TestCase):
                          ["validation_accuracy"]["mean"], 0.9)
         self.assertEqual(len(result["arms"]["L-G"]["validation_accuracy"]["ci95_t"]), 2)
         self.assertNotIn("validation_accuracy", result["arms"]["W-G"])
+        self.assertFalse(result["paired_gds_validation_accuracy"]["complete"])
+        self.assertFalse(result["phases"]["phase_one"]
+                         ["paired_gds_validation_accuracy"]["complete"])
+        self.assertFalse(result["phases"]["phase_two"]
+                         ["paired_gds_validation_accuracy"]["complete"])
         with self.assertRaisesRegex(ValueError, "exactly once"):
             report(self.root, self.ledger(), seeds)
 

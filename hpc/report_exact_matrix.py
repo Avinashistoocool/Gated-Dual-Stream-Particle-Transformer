@@ -26,6 +26,13 @@ ARMS = {
 PHASE_ONE = (11, 23, 37)
 PHASE_TWO = (41, 53, 67)
 STEPS_PER_EPOCH = 19_532
+GDS_CONTRASTS = {
+    "legacy_gate": {"L-G": 1, "L-B": -1},
+    "wide_gate": {"W-G": 1, "W-B": -1},
+    "gated_width": {"W-G": 1, "L-G": -1},
+    "bias_only_width": {"W-B": 1, "L-B": -1},
+    "gate_width_interaction": {"W-G": 1, "W-B": -1, "L-G": -1, "L-B": 1},
+}
 
 
 def _checkpoint(path, step):
@@ -112,6 +119,16 @@ def audit_run(root, arm, seed):
     }
 
 
+def _estimate(values, critical):
+    mean = statistics.mean(values)
+    sample_sd = statistics.stdev(values)
+    sem = sample_sd / math.sqrt(len(values))
+    return {
+        "mean": mean, "sample_sd": sample_sd,
+        "ci95_t": [mean - critical * sem, mean + critical * sem],
+    }
+
+
 def _summaries(cells, seeds):
     critical = {3: 4.302653, 6: 2.570582}[len(seeds)]
     summaries = {}
@@ -121,15 +138,31 @@ def _summaries(cells, seeds):
         summary = {"validated_seeds": [cell["seed"] for cell in rows]}
         if len(rows) == len(seeds):
             for key in ("validation_accuracy", "validation_macro_ovo_auc"):
-                values = [cell[key] for cell in rows]
-                mean = statistics.mean(values)
-                sem = statistics.stdev(values) / math.sqrt(len(values))
-                summary[key] = {
-                    "mean": mean, "sample_sd": statistics.stdev(values),
-                    "ci95_t": [mean - critical * sem, mean + critical * sem],
-                }
+                summary[key] = _estimate([cell[key] for cell in rows], critical)
         summaries[arm] = summary
     return summaries
+
+
+def _paired_gds_accuracy(cells, seeds):
+    by_arm_seed = {(cell["arm"], cell["seed"]): cell
+                   for cell in cells if cell["outcome"] == "validated"}
+    missing = [{"arm": arm, "seed": seed} for arm in ("L-G", "L-B", "W-G", "W-B")
+               for seed in seeds if (arm, seed) not in by_arm_seed]
+    if missing:
+        return {"complete": False, "missing_cells": missing, "contrasts": {}}
+    critical = {3: 4.302653, 6: 2.570582}[len(seeds)]
+    contrasts = {}
+    for name, coefficients in GDS_CONTRASTS.items():
+        per_seed = {
+            seed: sum(coefficient * by_arm_seed[arm, seed]["validation_accuracy"]
+                      for arm, coefficient in coefficients.items())
+            for seed in seeds
+        }
+        contrasts[name] = {
+            "per_seed": per_seed,
+            **_estimate(list(per_seed.values()), critical),
+        }
+    return {"complete": True, "missing_cells": [], "contrasts": contrasts}
 
 
 def _cost(cells):
@@ -209,16 +242,19 @@ def report(root, ledger, seeds):
         "selection": "first epoch maximizing validation accuracy; AUC from that same epoch",
         "uncertainty": "sample SD and two-sided t 95% CI only for complete prespecified seed sets",
         "held_out_test_used": False, "cells": cells, "arms": _summaries(cells, seeds),
+        "paired_gds_validation_accuracy": _paired_gds_accuracy(cells, seeds),
         "cost": _cost(cells),
     }
     if len(seeds) == 6:
         result["phases"] = {
             "phase_one": {
                 "arms": _summaries(cells, PHASE_ONE),
+                "paired_gds_validation_accuracy": _paired_gds_accuracy(cells, PHASE_ONE),
                 "cost": _cost([cell for cell in cells if cell["seed"] in PHASE_ONE]),
             },
             "phase_two": {
                 "arms": _summaries(cells, PHASE_TWO),
+                "paired_gds_validation_accuracy": _paired_gds_accuracy(cells, PHASE_TWO),
                 "cost": _cost([cell for cell in cells if cell["seed"] in PHASE_TWO]),
             },
         }

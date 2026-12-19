@@ -112,7 +112,9 @@ difference of the two gate contrasts is a width-by-gate interaction.
 Give each contrast its three paired values and mean, sample SD and
 descriptive t interval; report same-epoch AUC descriptively as a
 secondary metric. We will not rank the models by the most favorable seed
-or compare one arm's best epoch to another arm's average.
+or compare one arm's best epoch to another arm's average. The audited
+reporter withholds all paired contrasts if any of the twelve GDS cells
+is missing or fails validation.
 
 ## 4. Corrected phase-one observations
 
@@ -198,7 +200,9 @@ This is a three-seed internal ablation with unequal parameter counts
 and validation-based epoch selection, not a held-out benchmark
 or a causal attribution to gates alone. The fixed seeds and saved RNG
 state do not establish bit-for-bit reproducibility across GPU software
-stacks. Two wide seed-37 runs had not
+stacks. Nine of the ten completed GDS cells selected epoch 10, so the
+locked ten-epoch budget is not evidence that the architectures have
+converged. Two wide seed-37 runs had not
 completed at this snapshot; earlier exploratory checkpoints with
 miscounted AMP updates are not pooled. The original paper's released
 ParT checkpoint and published results are external references, not a

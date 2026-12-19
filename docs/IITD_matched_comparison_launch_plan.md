@@ -140,6 +140,17 @@ Student-t 95% interval with five degrees of freedom; missing cells
 do not receive a pooled interval. Keep the ledger and generated report
 owner-only; only use trusted private checkpoint files.
 
+For an internal GDS-only two-by-two ablation, the auditor also emits
+`paired_gds_validation_accuracy`: seed-paired L-G minus L-B, W-G minus
+W-B, W-G minus L-G, W-B minus L-B, and the difference of the two gate
+effects. It reports per-seed values, means, sample SD and descriptive
+95% Student-t intervals only when all four GDS arms validate for every
+requested seed; otherwise it lists missing cells without imputing an
+effect. In a six-seed report, the three-seed phase-one and phase-two
+paired contrasts are additionally kept separate. The official ParT
+arm is not part of these contrasts, and the contrasts do not control
+for unequal parameter counts.
+
 ## Resource and budget gate
 
 Each definition requests PADUM `standard`, one A100 GPU, four CPU cores and
