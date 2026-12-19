@@ -56,6 +56,7 @@ required = {
     "data/jetclass_cache.py", "run_logger.py", "validate_pipeline.py",
     "requirements.txt", "requirements/official-part.txt",
     "hpc/run_iitd_matched.sh",
+    "hpc/pilot_iitd_exact.py", "hpc/pilot_iitd_exact.pbs",
     "hpc/verify_jetclass.py", "hpc/verify_cache.py",
     "hpc/verify_matched_manifest.py",
     *(f"hpc/matched_seed{seed}_{arm}.pbs" for seed in (11, 23, 37)
@@ -98,6 +99,11 @@ print("torch", torch.__version__, "cuda", torch.version.cuda,
 PY
 
 mkdir -m 700 "$RUN"
+if [ "${PILOT_ONLY:-0}" = 1 ]; then
+  "$PYTHON" -m hpc.pilot_iitd_exact --train "$DATA/train" --val "$DATA/val" \
+    --cache_dir "$DATA/cache_wide_10M" --output "$RUN"
+  exit
+fi
 common=(
   --train "$DATA/train" --val "$DATA/val" --cache_dir "$DATA/cache_wide_10M"
   --epochs 10 --batch_size 512 --eval_batch_size 512

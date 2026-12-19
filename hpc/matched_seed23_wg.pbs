@@ -1,8 +1,8 @@
 #!/bin/bash
-#PBS -N match_wg_s23
+#PBS -N exact_wg_s23
 #PBS -q standard
 #PBS -l select=1:ncpus=4:ngpus=1:mem=64gb:centos=icelake
-#PBS -l walltime=24:00:00
+#PBS -l walltime=48:00:00
 #PBS -j oe
 
 set -euo pipefail

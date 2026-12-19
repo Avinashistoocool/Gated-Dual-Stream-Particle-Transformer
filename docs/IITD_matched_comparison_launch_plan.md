@@ -65,16 +65,55 @@ the official architecture and checkpoint tensor names. This is a
 numerical-precision deviation from the unmodified Weaver forward,
 not a claim of identical computations. Fresh corrected runs need newly staged and hashed
 code, separate empty run directories, a bounded real-data GPU pilot,
-independently verified data, and a new spending authorization after the
-accounting discrepancy is resolved. No corrected retry has been submitted.
+independently verified data, and a fresh spending gate. The earlier
+authorization discrepancy was reconciled in allocation-manager Cost
+units on 19 December, but a Cost-unit-to-INR billing statement has not
+been independently verified. No corrected retry has been submitted.
+
+The corrected revision also writes GDS exact-update checkpoints through a
+same-directory pending file and atomic rename. A leftover pending file blocks
+automatic resume rather than silently accepting an ambiguous checkpoint.
+Before launching corrected runs, run the isolated `hpc/pilot_iitd_exact.pbs`
+on one PADUM A100 40GB with a new `matched_all15_*` RUN_ROOT. The pilot
+reuses the matched jobs' code/source/cache/manifest and package preflight,
+then samples two **real cached training batches** per GDS architecture at
+seed 11 and official ParT at seeds 11, 23 and 37. It checks actual AdamW,
+scheduler and EMA update counts, float32 official pair embedding, finite
+losses, and a checkpoint round-trip of optimizer, scaler, Python/NumPy/Torch/
+CUDA and loader RNG state. This is a bounded initial numerical and I/O
+smoke test, **not** a full epoch, a validation score, an end-to-end resume
+demonstration, or proof that all later steps remain stable. Inspect its
+`pilot_results.json` and PBS exit/log before scheduling any full runs.
+
+The pilot requests Standard, one GPU, four CPUs, 64 GB and at most **two
+hours** (published nominal resource bound ₹2.80, optional 18% planning
+margin ₹3.304). It runs only in PBS, touches neither the previous runs nor
+the test split, and must not be submitted without renewed private
+allocation-manager authentication, reconciled liabilities and the cumulative
+₹4,000 cap. Corrected full jobs need newly staged reviewed source hashes,
+unique run roots and **48-hour PBS walltimes**; do not reuse the original
+24-hour script directives or any previous job IDs. Queue all 15 only after
+the pilot and accounting gates pass. After those runs finish, create a
+first report from corrected exact-update validation results only, listing
+all five arms by seed (11, 23, 37), accuracy, AUC, update counts,
+failures, costs and source revisions. Keep the held-out test blind. A
+second, separately gated phase proposes seeds **41, 53 and 67**, locked
+here before any launch: run all five arms afresh for each of those seeds,
+using the same reviewed protocol and no exploratory checkpoints. Report
+phase-one and phase-two results separately before any six-seed aggregate
+with prespecified repeated-seed uncertainty; do not silently pool the
+original invalid exploratory runs. Phase two requires a new PBS,
+financial and data-integrity gate and is not authorized by successful
+phase-one submission alone.
 
 ## Resource and budget gate
 
 Each definition requests PADUM `standard`, one A100 GPU, four CPU cores and
-64 GB RAM. The committed definitions originally specify 24 hours; the
-15 accepted queued jobs were subsequently **altered in place** to 48 hours
-at the user's request. The script directives are **not** the live PBS
-records; blindly resubmitting them would create duplicate 24-hour jobs.
+64 GB RAM. The original 15 accepted jobs began with 24-hour definitions and
+were subsequently **altered in place** to 48 hours at the user's request.
+The corrected, newly named `exact_*` definitions specify 48 hours from the
+start; they are for **new empty run directories only**. Never reuse the
+original job IDs or old run root. Script directives are not live PBS records.
 No new submission, cancellation or alteration is implied by this document.
 Queue acceptance does not prove that any GPU has started training, and
 installed GPU count is not concurrent per-user entitlement. Inspect PBS
@@ -85,7 +124,10 @@ list the IITD-user **Standard** rate as ₹1 per GPU-hour plus ₹0.10 per
 CPU-core-hour. At those published rates, 15 one-GPU/four-core jobs requested
 for 48 hours correspond to **₹1,008 nominal** in resource reservations;
 an *optional planning* 18% margin makes **₹1,189.44**, not a verified tax
-or invoice. PADUM **High** has different rates and is not interchangeable
+or invoice. Thirty total corrected 48-hour jobs across two phases have
+a published nominal reservation bound of **₹2,016**, plus a single
+two-hour pilot at **₹2.80**, before earlier work and any actual fees.
+PADUM **High** has different rates and is not interchangeable
 with Standard. The project has an absolute **₹4,000 cumulative ceiling**,
 including the exploratory run, pilots, preparation, authorizations,
 comparisons, evaluations and other charges. The allocation manager has an
@@ -93,7 +135,8 @@ unresolved authorization-versus-PBS-walltime discrepancy on the exploratory
 run; its Cost units must **not** be equated to posted INR. Published rates
 alone do not certify remaining account balance or all-in affordability.
 Reconcile privately with the account owner before authorizing any
-additional spending.
+additional spending; a positive allocation-manager Cost-unit balance
+alone does not establish a remaining INR budget.
 
 Before any future authorized work, independently confirm the actual
 Standard billing category, applicable taxes/fees and posted INR charges;

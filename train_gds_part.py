@@ -258,6 +258,9 @@ def train(args):
     if args.exact_updates and args.test:
         raise ValueError("Exact-update matched training must not open the test split")
     if args.exact_updates and ck is not None:
+        if any(os.path.exists(os.path.join(args.checkpoint_dir, name + ".pending"))
+               for name in ("last.pt", "best.pt")):
+            raise ValueError("Incomplete checkpoint write in exact-update run")
         if not ck.get("exact_updates") or not all(
             key in ck for key in ("scaler_state", "rng_state", "train_loader_rng",
                                   "amp_overflow_retries", "scheduler_state", "args")
@@ -368,7 +371,7 @@ def train(args):
             verify_optimizer_steps(optimizer, global_step)
         # "model_state" holds the weights used for evaluation (EMA if enabled);
         # "raw_model_state" keeps the raw weights so training can resume exactly
-        torch.save({
+        state = {
             "epoch": epoch, "global_step": global_step,
             "model_state": eval_model().state_dict(),
             "raw_model_state": model.state_dict(),
@@ -387,7 +390,14 @@ def train(args):
                                  if hasattr(train_loader, "rng") else None),
             "val_acc": val_metrics["accuracy"] if val_metrics else None,
             "best_val_acc": best_val_acc, "history": history, "args": vars(args),
-        }, os.path.join(args.checkpoint_dir, name))
+        }
+        path = os.path.join(args.checkpoint_dir, name)
+        if args.exact_updates:
+            pending = path + ".pending"
+            torch.save(state, pending)
+            os.replace(pending, path)
+        else:
+            torch.save(state, path)
 
     _say(f"steps/epoch: {steps_per_epoch:,}  total steps: {total_steps:,}")
     for epoch in range(start_epoch, args.epochs):

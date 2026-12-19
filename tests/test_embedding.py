@@ -179,6 +179,11 @@ class EmbeddingTests(unittest.TestCase):
             self.assertEqual(
                 {int(state["step"]) for state in ck["optimizer_state"]["state"].values()},
                 {1})
+            self.assertFalse((Path(root) / "last.pt.pending").exists())
+            (Path(root) / "last.pt.pending").write_bytes(b"interrupted")
+            blocked = subprocess.run(command + ["--resume"], capture_output=True, text=True)
+            self.assertNotEqual(blocked.returncode, 0)
+            self.assertIn("Incomplete checkpoint write", blocked.stderr)
 
 
 if __name__ == "__main__":
