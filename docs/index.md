@@ -5,7 +5,7 @@
 pairwise particle physics into attention.
 
 [Technical report (PDF)](GDS-ParT_Technical_Report.pdf){ .md-button .md-button--primary }
-[Corrected validation ablation (draft)](GDS-ParT_Corrected_Ablation_2026-12-19.md){ .md-button }
+[Corrected validation ablation](GDS-ParT_Corrected_Ablation_2026-12-19.md){ .md-button }
 [Published report on Zenodo](https://zenodo.org/records/24377809){ .md-button }
 [Interactive explainer](gds_vs_part.html){ .md-button }
 [5M training-jet latent space](latent-space/index.md){ .md-button }
@@ -59,7 +59,7 @@ in detail, together with the per-class rejections and the limitations. Full tabl
 
 | | |
 |---|---|
-| [**Corrected validation ablation (draft)**](GDS-ParT_Corrected_Ablation_2026-12-19.md) | Fresh three-seed legacy/wide x shared-gate/bias-only comparison. Validation only; the remaining wide bias-only seed and financial/test gates are explicitly marked. The scratch official-ParT pilot is excluded from primary claims. |
+| [**Corrected validation ablation**](GDS-ParT_Corrected_Ablation_2026-12-19.md) | Fresh three-seed legacy/wide x shared-gate/bias-only comparison. All twelve exact-update GDS jobs audited; validation only, with financial/test gates still closed. The scratch official-ParT pilot is excluded from primary claims. |
 | [**Technical report (PDF)**](GDS-ParT_Technical_Report.pdf) | Architecture, input features, attention and gate equations, gate-path gradients, training recipe, metrics, results, ablations and limitations. The LaTeX source is [`docs/GDS-ParT_Technical_Report.tex`](https://github.com/Avinashistoocool/Gated-Dual-Stream-Particle-Transformer/blob/main/docs/GDS-ParT_Technical_Report.tex). |
 | [**GDS vs ParT, interactive**](gds_vs_part.html) | Builds both architectures from tensors upward, with a live toy model comparing attention maps and an answered list of questions. |
 | [**5M training-jet latent space**](latent-space/index.md) | Full-window interactive 3D PCA of a seeded, balanced **5M training-jet selection** (500k per class); axes fitted on all 10M simulated JetClass training jets, one CLS vector per jet. |

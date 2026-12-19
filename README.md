@@ -31,10 +31,10 @@ are exploratory, not an exact-update comparison: some GDS mixed-precision
 overflows skipped AdamW updates while advancing the scheduler. Fresh runs
 using a counted same-batch retry protocol now compare legacy/wide
 embeddings with shared gates or pair bias alone across three seeds.
-At the 13:38 UTC snapshot, eleven of twelve GDS runs had finished and
-passed exact-update checkpoint audits; wide bias-only seed 37 remained
-active. The [validation-only ablation draft](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md)
-records every completed cell and marks missing cells. The separate
+At the 15:15 UTC snapshot, all twelve GDS runs had finished and
+passed exact-update checkpoint audits. The
+[validation-only ablation report](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md)
+records all four three-seed arm summaries and seed-paired contrasts. The separate
 official-architecture ParT scratch arm is **excluded from primary claims**
 because a batching/BatchNorm confound prevents interpreting it as an
 official baseline reproduction. No held-out test was opened for the
@@ -213,7 +213,7 @@ t→bℓν (99.5%).
 Browse everything at **[avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer](https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/)**.
 
 - [**Technical report (PDF)**](docs/GDS-ParT_Technical_Report.pdf): motivation, architecture diagram, the input features, embeddings, ParT-style bias and GDS gating, gate gradients, the full forward pass, the training recipe, evaluation metrics, results, ablations, limitations and outlook. The LaTeX source is [`docs/GDS-ParT_Technical_Report.tex`](docs/GDS-ParT_Technical_Report.tex). Compile it with pdfLaTeX, running it twice.
-- [**Corrected validation ablation (draft)**](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md): fresh three-seed legacy/wide and gate/bias-only comparison; validation-only, with exact-update audits and an excluded official-architecture pilot.
+- [**Corrected validation ablation**](docs/GDS-ParT_Corrected_Ablation_2026-12-19.md): fresh three-seed legacy/wide and gate/bias-only comparison; validation-only, with exact-update audits and an excluded official-architecture pilot.
 - [**GDS vs ParT, interactive**](https://avinashistoocool.github.io/Gated-Dual-Stream-Particle-Transformer/gds_vs_part.html): the visual explainer and question list from [`docs/gds_vs_part.html`](docs/gds_vs_part.html).
 - [**Setup and training guide**](GUIDE.md): environment, data, validation, training, ablations and troubleshooting.
 

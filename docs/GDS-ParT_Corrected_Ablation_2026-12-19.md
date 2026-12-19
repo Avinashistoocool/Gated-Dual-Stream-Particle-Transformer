@@ -1,9 +1,9 @@
 # Corrected GDS-ParT embedding and gate ablations on JetClass
 
-**Technical-report draft, 19 December 2026. Validation only; not a held-out
-test result or a comparison with published ParT.** One seed-37 wide run was
-still running at the observation below. Complete four-arm contrasts and
-conclusions must replace this provisional analysis before release.
+**Validation-only technical report, 19 December 2026; not a held-out
+test result or a comparison with published ParT.** All twelve corrected
+GDS runs passed PBS and exact-update checkpoint audits. The separate
+official-architecture pilot is excluded from primary claims.
 
 ## Abstract
 
@@ -15,11 +15,14 @@ attention bias. We train each configuration from scratch with seeds 11, 23,
 and 37 on the same frozen ten-million-jet JetClass training cache and assess
 the same one-million-jet validation cache. Training uses an exact successful
 optimizer-update contract, with 195,320 AdamW updates over ten epochs and
-same-batch retries for AMP overflows. At the current snapshot, eleven of twelve
-GDS runs have completed; all reported cells passed checkpoint and PBS
-audits. Three arms have complete three-seed results; the wide bias-only
-seed-37 result is missing, so the prespecified four-arm paired contrasts
-are withheld. This is an internal architecture ablation, not evidence that
+same-batch retries for AMP overflows. All twelve GDS runs completed
+successfully and passed checkpoint and PBS audits. The wide embedding
+has higher mean validation accuracy in both gate conditions than the
+legacy embedding: paired seed-level differences are 0.2303 percentage
+points with gates and 0.1186 points without. The shared gate's paired
+differences are -0.0783 points with the legacy embedding and +0.0333
+points with the wide embedding; their descriptive intervals span zero.
+This is an internal architecture ablation, not evidence that
 GDS-ParT outperforms official ParT: a separate scratch-trained
 official-architecture arm has a demonstrated normalization and batching
 confound and is excluded from the primary analysis. No held-out test set was
@@ -150,10 +153,9 @@ selection cannot turn validation accuracy into an unbiased test estimate.
 
 ## 4. Corrected phase-one observations
 
-Snapshot 19 December 2026, 13:38:27 UTC. Values are from each run's selected
-validation epoch; `pending` means no completed final audit, **not** an
-imputed score. PBS exit 0 and exact 195,320-update checkpoint consistency
-were audited for the eleven completed GDS cells.
+Snapshot 19 December 2026, 15:15:05 UTC. Values are from each run's selected
+validation epoch. PBS exit 0 and exact 195,320-update checkpoint
+consistency were audited for all twelve GDS cells.
 
 | Arm | Seed | Selected epoch | Validation accuracy | Macro OVO AUC | AMP same-batch retries |
 |---|---:|---:|---:|---:|---:|
@@ -168,9 +170,9 @@ were audited for the eleven completed GDS cells.
 | W-G | 37 | 10 | 0.850600 | 0.9859908 | 84 |
 | W-B | 11 | 10 | 0.850180 | 0.9859788 | 82 |
 | W-B | 23 | 10 | 0.850860 | 0.9860101 | 81 |
-| W-B | 37 | pending | pending | pending | pending |
+| W-B | 37 | 10 | 0.850651 | 0.9860479 | 83 |
 
-Three arms now have complete descriptive three-seed summaries. Intervals
+All four arms have complete descriptive three-seed summaries. Intervals
 use a two-sided Student-t critical value with two degrees of freedom;
 they are **not** evidence of held-out generalization.
 
@@ -179,15 +181,36 @@ they are **not** evidence of held-out generalization.
 | L-G | 0.848594 | 0.000426 | 0.000246 | [0.847535, 0.849654] | 0.985684 |
 | L-B | 0.849377 | 0.000501 | 0.000289 | [0.848133, 0.850622] | 0.985814 |
 | W-G | 0.850897 | 0.000261 | 0.000150 | [0.850250, 0.851544] | 0.986025 |
-| W-B | pending | pending | pending | pending | pending |
+| W-B | 0.850564 | 0.000348 | 0.000201 | [0.849698, 0.851429] | 0.986012 |
 
-The observed seed-11 and seed-23 wide-gate accuracy differences are
-0.000907 and 0.000144 respectively. They are not a complete three-seed
-effect or a significance claim. The three legacy gate differences
-(-0.000008, -0.001068, -0.001273) do not support a uniform positive gate
-benefit. The uncompleted W-B seed-37 cell prevents every prespecified
-four-arm paired contrast, including the gate-by-width interaction; none
-is imputed or selectively estimated here.
+The prespecified seed-paired accuracy contrasts below are in
+**percentage points**, not accuracy fractions. Each interval describes
+three fixed-seed differences, not a multiplicity-adjusted confirmatory
+test; no claim of causal gate efficacy or held-out superiority follows.
+
+| Contrast | Seed 11 | Seed 23 | Seed 37 | Mean | Sample SD | SE | Descriptive 95% t interval |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Legacy gate (L-G - L-B) | -0.0008 | -0.1068 | -0.1273 | -0.0783 | 0.0679 | 0.0392 | [-0.2470, 0.0904] |
+| Wide gate (W-G - W-B) | 0.0907 | 0.0144 | -0.0051 | 0.0333 | 0.0506 | 0.0292 | [-0.0924, 0.1591] |
+| Width with gates (W-G - L-G) | 0.2218 | 0.2193 | 0.2497 | 0.2303 | 0.0169 | 0.0097 | [0.1883, 0.2722] |
+| Width without gates (W-B - L-B) | 0.1303 | 0.0981 | 0.1275 | 0.1186 | 0.0178 | 0.0103 | [0.0743, 0.1629] |
+| Gate-by-width interaction | 0.0915 | 0.1212 | 0.1222 | 0.1116 | 0.0174 | 0.0101 | [0.0683, 0.1550] |
+
+Within this fixed ten-epoch protocol, the wide embedding's validation
+advantage appears in all three seeds under either gate condition. Gate
+differences change sign with seed or embedding, and the arms have
+unequal capacities; the interaction is descriptive rather than
+parameter-matched proof of a gate mechanism. Eleven of twelve
+accuracy-selected checkpoints occur at epoch 10, limiting conclusions
+about convergence.
+
+The conditional single-checkpoint rule in Section 3 selects W-G by
+three-seed mean validation accuracy (0.850897). Its median-accuracy
+seed is 23, with first best-accuracy epoch 10; that `best.pt` has
+SHA-256 `48efd8c23103eebf57b777536a73b5b4c229e81f22f4d0c8f9f14fdf0a45fd24`.
+Selection and hashing are **not** held-out inference and confer no
+permission to open the test split without the frozen-manifest and
+financial gates.
 
 ## 5. Excluded official-architecture pilot
 
@@ -237,6 +260,11 @@ statistics to localize sensitivity; they are not candidate validation
 scores, do not justify adjusting running statistics using validation data,
 and do not identify a uniquely correct training repair. The pilot is
 excluded from all primary comparisons, intervals and superiority claims.
+The scratch P-O runs for seeds 11 and 23 completed PBS exit 0 and passed
+195,320-update checkpoint audits; their selected full-validation
+accuracy/AUC were 0.767157/0.972168 and 0.762540/0.971207, respectively.
+Seed 37 was still running at the snapshot. These are **invalid as an
+official matched baseline** and are not pooled with the GDS estimates.
 The released weights perform well on the same zero-padded validation
 cache, so zero padding **at inference alone** is not shown to cause the
 scratch-model deficit; the training-time interaction with bucketed
@@ -248,10 +276,9 @@ This is a three-seed internal ablation with unequal parameter counts
 and validation-based epoch selection, not a held-out benchmark
 or a causal attribution to gates alone. The fixed seeds and saved RNG
 state do not establish bit-for-bit reproducibility across GPU software
-stacks. Ten of the eleven completed GDS cells selected epoch 10, so the
+stacks. Eleven of the twelve completed GDS cells selected epoch 10, so the
 locked ten-epoch budget is not evidence that the architectures have
-converged. One wide seed-37 run had not
-completed at this snapshot; earlier exploratory checkpoints with
+converged. Earlier exploratory checkpoints with
 miscounted AMP updates are not pooled. The original paper's released
 ParT checkpoint and published results are external references, not a
 matched from-scratch control. Frozen test-source integrity and a
@@ -263,8 +290,6 @@ test or phase-two job was launched. If these gates remain blocked, this
 document remains a validation-only technical report, not a paper with
 held-out generalization evidence.
 
-The immediate next update is to audit the remaining W-B seed-37 checkpoint,
-replace its pending cell and compute all prespecified paired estimates.
 Any future official-model baseline requires a separately reviewed
 training/validation loader and preprocessing protocol, a full-cache
 pilot, and fresh independent runs; existing scratch ParT jobs must not

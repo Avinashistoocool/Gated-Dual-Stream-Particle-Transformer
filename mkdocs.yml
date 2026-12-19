@@ -31,7 +31,7 @@ theme:
 
 nav:
   - Home: index.md
-  - Corrected validation ablation (draft): GDS-ParT_Corrected_Ablation_2026-12-19.md
+  - Corrected validation ablation: GDS-ParT_Corrected_Ablation_2026-12-19.md
   - Setup and training guide: guide.md
   - GDS vs ParT (interactive): gds_vs_part.html
   - 5M training-jet latent space: latent-space/index.md
