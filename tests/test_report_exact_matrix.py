@@ -58,6 +58,8 @@ class ExactReportTests(unittest.TestCase):
         torch.save(checkpoint(10, history), run / "last.pt")
         (run / "results.json").write_text(json.dumps({
             "args": args, "history": history, "contract": contract,
+            "best_epoch": 2, "global_step": 10 * STEPS_PER_EPOCH,
+            "amp_overflow_retries": 1,
         }), encoding="utf-8")
         return run
 

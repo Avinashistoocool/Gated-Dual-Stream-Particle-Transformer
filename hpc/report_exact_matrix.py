@@ -84,12 +84,15 @@ def audit_run(root, arm, seed):
     if (args["seed"] != seed or args["synthetic"] or args["epochs"] != 10
             or args["batch_size"] != 512 or args["amp"] != 1
             or results["history"] != history or best["history"] != history[:best_epoch]
-            or results["args"] != args):
+            or results["args"] != args
+            or results["amp_overflow_retries"] != last["amp_overflow_retries"]):
         raise ValueError("Run recipe or validation history differs from corrected protocol")
     if arm == "P-O":
         if (last["contract"]["pair_embed_precision"] != "float32"
                 or last["contract"]["amp_retry_policy"] != "same_batch_until_update_v1"
                 or results["contract"] != last["contract"]
+                or results["best_epoch"] != best_epoch
+                or results["global_step"] != last["global_step"]
                 or best["epoch"] != best_epoch):
             raise ValueError("Official ParT contract or selected epoch differs")
     elif (last["exact_updates"] is not True
