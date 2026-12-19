@@ -5,6 +5,24 @@ submission instruction or a report of completed comparison results. Private
 account identifiers, paths, authorization records, job IDs and output logs are
 deliberately omitted.
 
+**Status addendum (19 December 2026):** The corrected phase-one jobs were
+submitted after a successful full-cache pilot. The completed GDS cells
+have passed exact-update checkpoint audits, but the official-architecture
+P-O scratch run is **not** an interpretable official-ParT baseline:
+the multiplicity-bucketed training and contiguous validation loaders
+present very different fractions of padded feature and pair inputs to
+Weaver's pre-mask BatchNorm, and the cache's zero padding differs from
+official JetClass wrap padding. A bounded released-weight check supports
+the feature/label mapping; a frozen-weight BN-mode sensitivity check
+implicates pair-feature normalization without proving a unique repair.
+The [corrected GDS-only validation ablation](GDS-ParT_Corrected_Ablation_2026-12-19.md)
+excludes P-O from primary contrasts and explicitly lists unfinished
+cells. Phase two and P-O reruns are deferred; the held-out test is still
+blind, and the allocation-manager session must be renewed and current
+INR liabilities verified before any further charge-bearing evaluation.
+The frozen design below records the original protocol, not an assertion
+that a valid official-ParT comparison has been completed.
+
 ## Frozen design
 
 The predeclared full comparison has five architectures and three independent
@@ -112,8 +130,9 @@ For Report 1, select each run's **first epoch maximizing validation
 accuracy** and report its validation macro-OVO AUC from that same epoch,
 not the independently best AUC. Per architecture, show all three
 seed-level cells, including failures or missing jobs, and compute a
-descriptive sample mean, sample SD and two-sided Student-t 95% interval
-(two degrees of freedom) only when all three corrected runs validate.
+descriptive sample mean, sample SD, standard error and two-sided
+Student-t 95% interval (two degrees of freedom) only when all three
+corrected runs validate.
 These are repeated-seed descriptive intervals, not a held-out test
 comparison or evidence of architecture superiority. Independently
 confirm PBS exit status, 195,320 actual AdamW updates, scheduler/EMA
@@ -143,8 +162,9 @@ owner-only; only use trusted private checkpoint files.
 For an internal GDS-only two-by-two ablation, the auditor also emits
 `paired_gds_validation_accuracy`: seed-paired L-G minus L-B, W-G minus
 W-B, W-G minus L-G, W-B minus L-B, and the difference of the two gate
-effects. It reports per-seed values, means, sample SD and descriptive
-95% Student-t intervals only when all four GDS arms validate for every
+effects. It reports per-seed values, means, sample SD, standard errors
+and descriptive 95% Student-t intervals only when all four GDS arms
+validate for every
 requested seed; otherwise it lists missing cells without imputing an
 effect. In a six-seed report, the three-seed phase-one and phase-two
 paired contrasts are additionally kept separate. The official ParT

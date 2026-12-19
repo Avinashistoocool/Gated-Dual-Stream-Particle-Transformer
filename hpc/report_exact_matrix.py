@@ -124,7 +124,7 @@ def _estimate(values, critical):
     sample_sd = statistics.stdev(values)
     sem = sample_sd / math.sqrt(len(values))
     return {
-        "mean": mean, "sample_sd": sample_sd,
+        "mean": mean, "sample_sd": sample_sd, "sem": sem,
         "ci95_t": [mean - critical * sem, mean + critical * sem],
     }
 
@@ -240,7 +240,7 @@ def report(root, ledger, seeds):
     result = {
         "observed_at": ledger["observed_at"], "source_commit": ledger["source_commit"],
         "selection": "first epoch maximizing validation accuracy; AUC from that same epoch",
-        "uncertainty": "sample SD and two-sided t 95% CI only for complete prespecified seed sets",
+        "uncertainty": "sample SD, standard error and two-sided t 95% CI only for complete prespecified seed sets",
         "held_out_test_used": False, "cells": cells, "arms": _summaries(cells, seeds),
         "paired_gds_validation_accuracy": _paired_gds_accuracy(cells, seeds),
         "cost": _cost(cells),

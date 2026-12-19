@@ -117,8 +117,9 @@ held-out results.
 For each completed run, select the **first** epoch with maximal validation
 accuracy, and take macro one-vs-one multiclass AUC from that same epoch.
 Do not optimize the AUC epoch independently. The prespecified repeated
-seeds are 11, 23, and 37. Report all three cells per arm, sample mean and
-sample standard deviation, and a descriptive two-sided Student-t 95%
+seeds are 11, 23, and 37. Report all three cells per arm, sample mean,
+sample standard deviation and standard error, and a descriptive
+two-sided Student-t 95%
 interval with two degrees of freedom only after all three cells validate.
 These small-sample intervals characterize seed-to-seed variation under
 this protocol; they do not establish an independent test result.
@@ -128,7 +129,7 @@ and displayed in percentage points (fraction multiplied by 100):
 L-G minus L-B (legacy gate), W-G minus W-B (wide gate), W-G minus
 L-G (width with gates), and W-B minus L-B (width without gates). The
 difference of the two gate contrasts is a width-by-gate interaction.
-Give each contrast its three paired values and mean, sample SD and
+Give each contrast its three paired values and mean, sample SD, SE and
 descriptive t interval; report same-epoch AUC descriptively as a
 secondary metric. We will not rank the models by the most favorable seed
 or compare one arm's best epoch to another arm's average. The audited
@@ -251,13 +252,21 @@ replace the pending cells and compute all prespecified paired estimates.
 Any future official-model baseline requires a separately reviewed
 training/validation loader and preprocessing protocol, a full-cache
 pilot, and fresh independent runs; existing scratch ParT jobs must not
-be retroactively relabeled as an official benchmark.
+be retroactively relabeled as an official benchmark. Candidate repairs
+include matching upstream wrap padding and the training/evaluation
+batch-composition policy, or replacing batch-dependent normalization
+under an explicitly *different* architecture. Neither should be applied
+to the existing checkpoints or calibrated on validation data.
+An upstream-recipe reproduction would additionally need its distinct
+50-epoch/Ranger training exposure rather than the matched ten-epoch
+AdamW study.
 
 ## References and reproducibility
 
 1. H. Qu et al., "Particle Transformer for Jet Tagging,"
    [arXiv:2202.03772](https://arxiv.org/abs/2202.03772);
-   [upstream training recipe](https://github.com/jet-universe/particle_transformer/blob/main/train_JetClass.sh)
+   [upstream training recipe](https://github.com/jet-universe/particle_transformer/blob/main/train_JetClass.sh),
+   [JetClass input/padding configuration](https://github.com/jet-universe/particle_transformer/blob/main/data/JetClass/JetClass_full.yaml),
    and [released weights](https://github.com/jet-universe/particle_transformer/blob/main/models/ParT_full.pt).
 2. [JetClass dataset release](https://zenodo.org/records/6619768).
 3. The exact-update trainer, frozen-run preflight and validation-only

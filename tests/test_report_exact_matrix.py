@@ -105,6 +105,7 @@ class ExactReportTests(unittest.TestCase):
         self.assertEqual(summary["validated_seeds"], [11, 23, 37])
         self.assertEqual(summary["validation_accuracy"]["mean"], 0.8)
         self.assertEqual(summary["validation_accuracy"]["sample_sd"], 0)
+        self.assertEqual(summary["validation_accuracy"]["sem"], 0)
         self.assertEqual(summary["validation_accuracy"]["ci95_t"], [0.8, 0.8])
 
     def test_paired_gds_contrasts_require_all_four_arms_at_each_seed(self):
@@ -133,6 +134,7 @@ class ExactReportTests(unittest.TestCase):
         self.assertEqual(list(interaction["per_seed"]), list(PHASE_ONE))
         self.assertAlmostEqual(interaction["per_seed"][23], -0.01)
         self.assertAlmostEqual(interaction["mean"], 1 / 300)
+        self.assertAlmostEqual(interaction["sem"], interaction["sample_sd"] / 3**0.5)
         self.assertLess(interaction["ci95_t"][0], 0)
         self.assertGreater(interaction["ci95_t"][1], 0)
 
