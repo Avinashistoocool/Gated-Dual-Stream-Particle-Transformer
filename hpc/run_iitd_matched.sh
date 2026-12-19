@@ -36,7 +36,11 @@ if [ "$(dirname "$(realpath "$RUN_ROOT")")" != "$(realpath "$HOME/checkpoints")"
   echo "RUN_ROOT must be directly under persistent HOME/checkpoints, not inside an active run" >&2
   exit 1
 fi
-RUN="$RUN_ROOT/${name}_s${SEED}"
+if [ "${PILOT_ONLY:-0}" = 1 ]; then
+  RUN="$RUN_ROOT/pilot_${name}_s${SEED}"
+else
+  RUN="$RUN_ROOT/${name}_s${SEED}"
+fi
 if [ -e "$RUN" ] || [ -L "$RUN" ]; then
   echo "Matched run already exists; never overwrite or silently resume: $RUN" >&2
   exit 1

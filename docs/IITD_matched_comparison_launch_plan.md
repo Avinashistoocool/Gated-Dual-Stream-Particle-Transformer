@@ -75,6 +75,8 @@ same-directory pending file and atomic rename. A leftover pending file blocks
 automatic resume rather than silently accepting an ambiguous checkpoint.
 Before launching corrected runs, run the isolated `hpc/pilot_iitd_exact.pbs`
 on one PADUM A100 40GB with a new `matched_all15_*` RUN_ROOT. The pilot
+uses a separate `pilot_wg_s11` directory, leaving all 15 production run
+names unoccupied. The pilot
 reuses the matched jobs' code/source/cache/manifest and package preflight,
 then samples two **real cached training batches** per GDS architecture at
 seed 11 and official ParT at seeds 11, 23 and 37. It checks actual AdamW,
