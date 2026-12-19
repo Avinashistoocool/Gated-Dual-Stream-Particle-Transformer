@@ -23,6 +23,8 @@ ARMS = {
     "W-B": ("wb", "wide", "none"),
     "P-O": ("po", None, None),
 }
+PHASE_ONE = (11, 23, 37)
+PHASE_TWO = (41, 53, 67)
 STEPS_PER_EPOCH = 19_532
 
 
@@ -107,7 +109,38 @@ def audit_run(root, arm, seed):
     }
 
 
+def _summaries(cells, seeds):
+    critical = {3: 4.302653, 6: 2.570582}[len(seeds)]
+    summaries = {}
+    for arm in ARMS:
+        rows = [cell for cell in cells if cell["arm"] == arm
+                and cell["seed"] in seeds and cell["outcome"] == "validated"]
+        summary = {"validated_seeds": [cell["seed"] for cell in rows]}
+        if len(rows) == len(seeds):
+            for key in ("validation_accuracy", "validation_macro_ovo_auc"):
+                values = [cell[key] for cell in rows]
+                mean = statistics.mean(values)
+                sem = statistics.stdev(values) / math.sqrt(len(values))
+                summary[key] = {
+                    "mean": mean, "sample_sd": statistics.stdev(values),
+                    "ci95_t": [mean - critical * sem, mean + critical * sem],
+                }
+        summaries[arm] = summary
+    return summaries
+
+
+def _cost(cells):
+    return {
+        "reconciled_cost_units_sum": sum(cell["cost_units"] for cell in cells)
+        if all(cell["cost_units"] is not None for cell in cells) else None,
+        "independently_verified_inr_sum": sum(cell["verified_inr"] for cell in cells)
+        if all(cell["verified_inr"] is not None for cell in cells) else None,
+    }
+
+
 def report(root, ledger, seeds):
+    if seeds not in (PHASE_ONE, PHASE_ONE + PHASE_TWO):
+        raise ValueError("Only prespecified three- or six-seed designs are supported")
     if set(ledger) != {"observed_at", "source_commit", "jobs"}:
         raise ValueError("Unexpected job ledger fields")
     if not isinstance(ledger["source_commit"], str) or not re.fullmatch(
@@ -168,34 +201,25 @@ def report(root, ledger, seeds):
             "inr_evidence": job.get("inr_evidence"),
             "failure_category": job.get("failure_category"), **metrics,
         })
-    summaries = {}
-    for arm in ARMS:
-        rows = [cell for cell in cells if cell["arm"] == arm and cell["outcome"] == "validated"]
-        summary = {"validated_seeds": [cell["seed"] for cell in rows]}
-        if len(rows) == len(seeds):
-            for key in ("validation_accuracy", "validation_macro_ovo_auc"):
-                values = [cell[key] for cell in rows]
-                summary[key] = {
-                    "mean": statistics.mean(values),
-                    "sample_sd": statistics.stdev(values),
-                    "ci95_t": [
-                        statistics.mean(values) - 4.302653 * statistics.stdev(values) / math.sqrt(3),
-                        statistics.mean(values) + 4.302653 * statistics.stdev(values) / math.sqrt(3),
-                    ] if len(values) == 3 else None,
-                }
-        summaries[arm] = summary
-    return {
+    result = {
         "observed_at": ledger["observed_at"], "source_commit": ledger["source_commit"],
         "selection": "first epoch maximizing validation accuracy; AUC from that same epoch",
-        "uncertainty": "sample SD and two-sided t 95% CI only for complete three-seed arms",
-        "held_out_test_used": False, "cells": cells, "arms": summaries,
-        "cost": {
-            "reconciled_cost_units_sum": sum(cell["cost_units"] for cell in cells)
-            if all(cell["cost_units"] is not None for cell in cells) else None,
-            "independently_verified_inr_sum": sum(cell["verified_inr"] for cell in cells)
-            if all(cell["verified_inr"] is not None for cell in cells) else None,
-        },
+        "uncertainty": "sample SD and two-sided t 95% CI only for complete prespecified seed sets",
+        "held_out_test_used": False, "cells": cells, "arms": _summaries(cells, seeds),
+        "cost": _cost(cells),
     }
+    if len(seeds) == 6:
+        result["phases"] = {
+            "phase_one": {
+                "arms": _summaries(cells, PHASE_ONE),
+                "cost": _cost([cell for cell in cells if cell["seed"] in PHASE_ONE]),
+            },
+            "phase_two": {
+                "arms": _summaries(cells, PHASE_TWO),
+                "cost": _cost([cell for cell in cells if cell["seed"] in PHASE_TWO]),
+            },
+        }
+    return result
 
 
 def main():
@@ -203,10 +227,13 @@ def main():
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--verified-jobs", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--six-seeds", action="store_true",
+                        help="Require all 30 cells and separate phase-one/phase-two summaries")
     args = parser.parse_args()
     with args.verified_jobs.open(encoding="utf-8") as stream:
         ledger = json.load(stream)
-    result = report(args.run_root, ledger, (11, 23, 37))
+    result = report(args.run_root, ledger,
+                    PHASE_ONE + PHASE_TWO if args.six_seeds else PHASE_ONE)
     fd = os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as stream:
         json.dump(result, stream, indent=2, allow_nan=False)

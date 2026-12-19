@@ -131,7 +131,13 @@ with `arm`, `seed`, `job_id`, PBS `state` and, for finished jobs,
 `failure_category`. Optional `cost_units` must be explicitly
 reconciled; optional `verified_inr` requires an `inr_evidence` billing
 reference. Missing cost evidence stays null rather than being inferred
-from allocation units. Keep this ledger and the generated report
+from allocation units. For Report 2, add the 15 new cells for seeds
+41, 53 and 67 to the same owner-verified ledger and run the auditor
+with `--six-seeds`: it requires all 30 distinct cells and emits separate
+phase-one and phase-two arm/cost summaries plus the six-seed aggregates.
+For a complete six-seed arm, use the same sample SD and two-sided
+Student-t 95% interval with five degrees of freedom; missing cells
+do not receive a pooled interval. Keep the ledger and generated report
 owner-only; only use trusted private checkpoint files.
 
 ## Resource and budget gate

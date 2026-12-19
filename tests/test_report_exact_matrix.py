@@ -5,7 +5,9 @@ from pathlib import Path
 
 import torch
 
-from hpc.report_exact_matrix import ARMS, STEPS_PER_EPOCH, audit_run, report
+from hpc.report_exact_matrix import (
+    ARMS, PHASE_ONE, PHASE_TWO, STEPS_PER_EPOCH, audit_run, report,
+)
 
 
 class ExactReportTests(unittest.TestCase):
@@ -14,12 +16,12 @@ class ExactReportTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def run_artifacts(self, arm, seed, *, wrong_step=False):
+    def run_artifacts(self, arm, seed, *, wrong_step=False, peak=0.8):
         name, embedding, gate = ARMS[arm]
         run = self.root / f"{name}_s{seed}"
         run.mkdir()
         history = [
-            {"epoch": epoch, "val_acc": 0.8 if epoch == 2 else 0.7,
+            {"epoch": epoch, "val_acc": peak if epoch == 2 else 0.7,
              "val_auc": 0.9 if epoch == 2 else 0.85, "val_loss": 1.0}
             for epoch in range(1, 11)
         ]
@@ -38,7 +40,7 @@ class ExactReportTests(unittest.TestCase):
             return {
                 "epoch": epoch if arm == "P-O" else epoch - 1,
                 "global_step": step, "history": full_history,
-                "best_val_acc": 0.8, "args": args,
+                "best_val_acc": peak, "args": args,
                 "exact_updates": True, "contract": contract,
                 "scheduler_state": {"last_epoch": step},
                 "optimizer_state": {
@@ -59,13 +61,13 @@ class ExactReportTests(unittest.TestCase):
         }), encoding="utf-8")
         return run
 
-    def ledger(self):
+    def ledger(self, seeds=PHASE_ONE):
         return {
             "observed_at": "2026-12-19T03:21:00+00:00",
             "source_commit": "a" * 40,
             "jobs": [
                 {"arm": arm, "seed": seed, "job_id": None, "state": "missing"}
-                for arm in ARMS for seed in (11, 23, 37)
+                for arm in ARMS for seed in seeds
             ],
         }
 
@@ -102,6 +104,26 @@ class ExactReportTests(unittest.TestCase):
         self.assertEqual(summary["validation_accuracy"]["mean"], 0.8)
         self.assertEqual(summary["validation_accuracy"]["sample_sd"], 0)
         self.assertEqual(summary["validation_accuracy"]["ci95_t"], [0.8, 0.8])
+
+    def test_six_seed_report_separates_phase_means_and_requires_all_cells(self):
+        seeds = PHASE_ONE + PHASE_TWO
+        ledger = self.ledger(seeds)
+        for seed in seeds:
+            self.run_artifacts("L-G", seed, peak=0.8 if seed in PHASE_ONE else 0.9)
+            job = next(item for item in ledger["jobs"]
+                       if item["arm"] == "L-G" and item["seed"] == seed)
+            job.update(job_id=f"11958{seed}.pbshpc", state="F", exit_code=0)
+        result = report(self.root, ledger, seeds)
+        self.assertEqual(len(result["cells"]), 30)
+        self.assertAlmostEqual(result["arms"]["L-G"]["validation_accuracy"]["mean"], 0.85)
+        self.assertEqual(result["phases"]["phase_one"]["arms"]["L-G"]
+                         ["validation_accuracy"]["mean"], 0.8)
+        self.assertEqual(result["phases"]["phase_two"]["arms"]["L-G"]
+                         ["validation_accuracy"]["mean"], 0.9)
+        self.assertEqual(len(result["arms"]["L-G"]["validation_accuracy"]["ci95_t"]), 2)
+        self.assertNotIn("validation_accuracy", result["arms"]["W-G"])
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            report(self.root, self.ledger(), seeds)
 
     def test_rejects_skipped_update_and_held_out_artifact(self):
         run = self.run_artifacts("L-G", 11, wrong_step=True)
